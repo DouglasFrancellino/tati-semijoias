@@ -36,12 +36,25 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}
 .voltar{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--alvo);font-size:var(--sm);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--grafite)}
 .voltar:hover{color:var(--preto)}
 .peca{display:grid;gap:var(--e6);padding-bottom:var(--e7)}
-@media (min-width:64rem){.peca{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--e8);align-items:start}.info{position:sticky;top:var(--e6)}}
+@media (min-width:64rem){
+  .cab{position:absolute;inset:0 0 auto;z-index:2}
+  .peca{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--e8);align-items:start}
+  .galeria{height:100vh;height:100svh;min-height:26rem;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:5.5rem 0 1rem}
+  .galeria .trilho figure{aspect-ratio:auto;min-width:0}
+  .info{padding-top:clamp(7rem,18vh,12rem);position:sticky;top:0}
+  .miniaturas button{width:clamp(44px,4.2vw,64px);height:clamp(44px,4.2vw,64px)}
+}
+html,.trilho{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html,.trilho{scroll-behavior:auto}}
+.sobre-link{display:inline-flex;align-items:center;gap:.75rem;min-height:44px;align-self:flex-start;color:inherit}
+.setas-foto{position:absolute;inset:50% 0 auto;transform:translateY(-50%);display:flex;justify-content:space-between;padding:0 .5rem;pointer-events:none}
+.setas-foto button{pointer-events:auto;min-width:44px;min-height:44px;background:rgb(255 255 255/.88);color:var(--preto);border:1px solid var(--linha);cursor:pointer}
+.ficha-peca{scroll-margin-top:1rem}
 .vitrine{min-width:0}
 .trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--branco);overscroll-behavior-x:contain}
 .trilho::-webkit-scrollbar{display:none}
 .trilho figure{margin:0;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:1;position:relative}
-.trilho img{width:100%;height:100%;object-fit:cover}
+.trilho img{width:100%;height:100%;object-fit:contain;display:block}
 .galeria{position:relative}
 .contador{position:absolute;right:var(--e3);bottom:var(--e3);background:rgb(255 255 255/.86);padding:.15rem .6rem;font-size:var(--xs);letter-spacing:.1em}
 .miniaturas{display:none;gap:var(--e3);margin:var(--e3) 0 0;flex-wrap:wrap;list-style:none;padding:0}
@@ -49,7 +62,7 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}
 .miniaturas button:hover{opacity:1}
 .miniaturas button[aria-current=true]{border-color:var(--preto);opacity:1}
 .miniaturas img{width:100%;height:100%;object-fit:cover}
-@media (min-width:64rem){.miniaturas{display:flex}.contador{display:none}}
+@media (min-width:64rem){.miniaturas{display:flex}.galeria .contador{bottom:calc(2.5rem + clamp(44px,4.2vw,64px))}.galeria .miniaturas button{width:clamp(44px,4.2vw,64px);height:clamp(44px,4.2vw,64px)}}
 @media (max-width:63.99rem){.galeria{margin:0 calc(var(--margem)*-1)}}
 .info{display:flex;flex-direction:column;gap:var(--e4);min-width:0}
 @media (min-width:64rem){.info{gap:var(--e5)}}
@@ -97,20 +110,21 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}
 <img src="../../../marca/tati-p1-pequena-preto.svg" width="165" height="116" alt="TATI Semijoias"></picture></a>
 <nav aria-label="Principal"><a href="../../">Catálogo</a><a href="../../../#cuidado">Cuidados</a></nav></header>
 <main class="wrap">
-<a class="voltar" href="../../"><span aria-hidden="true">←</span> Voltar ao catálogo</a>
 <article class="peca">
-<div class="vitrine"><section id="BRI-000013-dourado" class="galeria" data-variacao data-v="BRI-000013-dourado"><div class="trilho" tabindex="0" aria-label="Fotos do Dourado. Deslize para ver mais."><figure><img src="../../fotos/BRI-000013-0547b4bd78.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 1 de 8" width="900" height="900" fetchpriority="high"></figure><figure><img src="../../fotos/BRI-000013-9a22f5b302.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 2 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-1fcae60e28.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 3 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-6860a4c28a.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 4 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-5d5d70b14a.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 5 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-478c84cdb3.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 6 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-e7330df927.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 7 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-aa525d1793.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 8 de 8" width="900" height="900" loading="lazy"></figure></div><span class="contador" aria-hidden="true">1 / 8</span><ul class="miniaturas"><li><button type="button" aria-label="Ver foto 1" aria-current="true"><img src="../../fotos/BRI-000013-fcb67df34b.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 2"><img src="../../fotos/BRI-000013-93d4df774c.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 3"><img src="../../fotos/BRI-000013-5f520a5754.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 4"><img src="../../fotos/BRI-000013-745818fc0c.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 5"><img src="../../fotos/BRI-000013-e2e4921556.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 6"><img src="../../fotos/BRI-000013-87f6675064.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 7"><img src="../../fotos/BRI-000013-864bd7e71b.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 8"><img src="../../fotos/BRI-000013-08a29f5340.webp" alt="" width="160" height="160" loading="lazy"></button></li></ul></section><section id="BRI-000013-prateado" class="galeria" data-variacao data-v="BRI-000013-prateado" hidden><div class="trilho" tabindex="0" aria-label="Fotos do Prateado. Deslize para ver mais."><figure><img src="../../fotos/BRI-000013-d3e3f92fde.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 1 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-ecda9f8bdd.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 2 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-0cd60853b0.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 3 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-2a98394c4e.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 4 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-1fabcb128e.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 5 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-4be2d737a0.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 6 de 6" width="900" height="900" loading="lazy"></figure></div><span class="contador" aria-hidden="true">1 / 6</span><ul class="miniaturas"><li><button type="button" aria-label="Ver foto 1" aria-current="true"><img src="../../fotos/BRI-000013-6569419201.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 2"><img src="../../fotos/BRI-000013-ca2d66f531.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 3"><img src="../../fotos/BRI-000013-46601c3969.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 4"><img src="../../fotos/BRI-000013-0cd7c4a944.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 5"><img src="../../fotos/BRI-000013-f87c92b8f6.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 6"><img src="../../fotos/BRI-000013-f2b094f5ed.webp" alt="" width="160" height="160" loading="lazy"></button></li></ul></section></div>
+<div class="vitrine"><section id="BRI-000013-dourado" class="galeria" data-variacao data-v="BRI-000013-dourado"><div class="trilho" tabindex="0" aria-label="Fotos do Dourado. Deslize para ver mais."><figure><img src="../../fotos/BRI-000013-0547b4bd78.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 1 de 8" width="900" height="900" fetchpriority="high"></figure><figure><img src="../../fotos/BRI-000013-9a22f5b302.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 2 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-1fcae60e28.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 3 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-6860a4c28a.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 4 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-5d5d70b14a.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 5 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-478c84cdb3.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 6 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-e7330df927.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 7 de 8" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-aa525d1793.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Dourado · foto 8 de 8" width="900" height="900" loading="lazy"></figure></div><div class="setas-foto"><button type="button" data-passo="-1" aria-label="Foto anterior">‹</button><button type="button" data-passo="1" aria-label="Próxima foto">›</button></div><span class="contador" aria-hidden="true">1 / 8</span><ul class="miniaturas"><li><button type="button" aria-label="Ver foto 1" aria-current="true"><img src="../../fotos/BRI-000013-fcb67df34b.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 2"><img src="../../fotos/BRI-000013-93d4df774c.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 3"><img src="../../fotos/BRI-000013-5f520a5754.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 4"><img src="../../fotos/BRI-000013-745818fc0c.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 5"><img src="../../fotos/BRI-000013-e2e4921556.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 6"><img src="../../fotos/BRI-000013-87f6675064.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 7"><img src="../../fotos/BRI-000013-864bd7e71b.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 8"><img src="../../fotos/BRI-000013-08a29f5340.webp" alt="" width="160" height="160" loading="lazy"></button></li></ul></section><section id="BRI-000013-prateado" class="galeria" data-variacao data-v="BRI-000013-prateado" hidden><div class="trilho" tabindex="0" aria-label="Fotos do Prateado. Deslize para ver mais."><figure><img src="../../fotos/BRI-000013-d3e3f92fde.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 1 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-ecda9f8bdd.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 2 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-0cd60853b0.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 3 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-2a98394c4e.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 4 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-1fabcb128e.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 5 de 6" width="900" height="900" loading="lazy"></figure><figure><img src="../../fotos/BRI-000013-4be2d737a0.webp" alt="Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta · Prateado · foto 6 de 6" width="900" height="900" loading="lazy"></figure></div><div class="setas-foto"><button type="button" data-passo="-1" aria-label="Foto anterior">‹</button><button type="button" data-passo="1" aria-label="Próxima foto">›</button></div><span class="contador" aria-hidden="true">1 / 6</span><ul class="miniaturas"><li><button type="button" aria-label="Ver foto 1" aria-current="true"><img src="../../fotos/BRI-000013-6569419201.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 2"><img src="../../fotos/BRI-000013-ca2d66f531.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 3"><img src="../../fotos/BRI-000013-46601c3969.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 4"><img src="../../fotos/BRI-000013-0cd7c4a944.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 5"><img src="../../fotos/BRI-000013-f87c92b8f6.webp" alt="" width="160" height="160" loading="lazy"></button></li><li><button type="button" aria-label="Ver foto 6"><img src="../../fotos/BRI-000013-f2b094f5ed.webp" alt="" width="160" height="160" loading="lazy"></button></li></ul></section></div>
 <div class="info">
+<a class="voltar" href="../../"><span aria-hidden="true">←</span> Voltar ao catálogo</a>
 <div><p class="eyebrow">Brinco</p><h1>Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta</h1><p class="codigo">Cód. BRI-000013</p></div>
 <p class="preco" data-v="BRI-000013-dourado">R$ 46,90</p><p class="preco" data-v="BRI-000013-prateado" hidden>R$ 46,90</p>
 <fieldset class="cor"><legend>Cor: <b id="cor-nome">Dourado</b></legend><div class="chips"><label class="chip"><input type="radio" name="cor" value="BRI-000013-dourado" data-nome="Dourado" checked><span><i class="swatch swatch--dourado"></i>Dourado</span></label><label class="chip"><input type="radio" name="cor" value="BRI-000013-prateado" data-nome="Prateado"><span><i class="swatch swatch--prateado"></i>Prateado</span></label></div></fieldset>
 <p class="estoque" data-v="BRI-000013-dourado">Última unidade</p><p class="estoque" data-v="BRI-000013-prateado" hidden>Última unidade</p>
 <div class="acoes" data-v="BRI-000013-dourado"><a class="comprar" href="https://www.mercadolivre.com.br/brinco-coracao-cravejado-dourado-feminino-tarraxa-borboleta/up/MLBU6087670947" rel="noopener">Comprar no Mercado Livre <span aria-hidden="true">↗</span></a><p class="ajuda">Você conclui a compra no Mercado Livre.</p></div><div class="acoes" data-v="BRI-000013-prateado" hidden><a class="comprar" href="https://www.mercadolivre.com.br/brinco-coracao-cravejado-dourado-feminino-tarraxa-borboleta/up/MLBU6087670947" rel="noopener">Comprar no Mercado Livre <span aria-hidden="true">↗</span></a><p class="ajuda">Você conclui a compra no Mercado Livre.</p></div>
-<div class="blocos">
+<a class="sobre-link" href="#sobre-a-peca"><span aria-hidden="true">↓</span> Sobre a peça</a>
+</div></article>
+<section class="blocos ficha-peca" id="sobre-a-peca" aria-label="Ficha da peça">
 <details open><summary>Detalhes</summary><div class="corpo"><dl data-v="BRI-000013-dourado"><dt>Tipo</dt><dd>Brinco</dd><dt>Banho</dt><dd>Banho de ouro</dd><dt>Cor</dt><dd>Dourado</dd><dt>Código</dt><dd>BRI-000013</dd></dl><dl data-v="BRI-000013-prateado" hidden><dt>Tipo</dt><dd>Brinco</dd><dt>Banho</dt><dd>Banho de prata</dd><dt>Cor</dt><dd>Prateado</dd><dt>Código</dt><dd>BRI-000013</dd></dl></div></details>
 <details><summary>Sobre a peça</summary><div class="corpo"><p>O cravejado reflete a luz a cada movimento, com um brilho delicado e sofisticado. O coração traz um toque romântico e cheio de significado. Use no dia a dia com jeans e camiseta ou leve para uma ocasião especial: ele acompanha você.</p></div></details><details><summary>Cuidados</summary><div class="corpo"><ul><li>Aplique perfumes e cremes antes de colocar a peça.</li><li>Retire para o banho, piscina, mar e atividades físicas.</li><li>Limpe com flanela macia e guarde seca, separada das demais.</li></ul></div></details>
-</div>
-</div></article></main>
+</section></main>
 <footer class="wrap rodape"><p>Dúvidas? Fale com a Tati no Instagram <a href="https://instagram.com/tatisemijoiasrp" rel="noopener">@tatisemijoiasrp</a>.</p>
 <p><a href="../../../">Voltar ao início</a></p></footer>
 <script>
@@ -118,15 +132,16 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}
   const radios = [...document.querySelectorAll('input[name=cor]')];
   const alvos = [...document.querySelectorAll('[data-v]')];
   const nome = document.getElementById('cor-nome');
-  const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
   document.querySelectorAll('.galeria').forEach(g => {
     const trilho = g.querySelector('.trilho'), cont = g.querySelector('.contador'), mini = [...g.querySelectorAll('.miniaturas button')];
     const atual = () => Math.round(trilho.scrollLeft / (trilho.clientWidth || 1));
     trilho.addEventListener('scroll', () => { const i = atual(); cont.textContent = (i + 1) + ' / ' + trilho.children.length;
       mini.forEach((b, j) => b.setAttribute('aria-current', String(i === j))); }, {passive: true});
-    mini.forEach((b, j) => b.addEventListener('click', () => trilho.scrollTo({left: j * trilho.clientWidth, behavior: suave})));
+    const ir = i => trilho.scrollTo({left: Math.max(0, Math.min(i, trilho.children.length - 1)) * trilho.clientWidth});
+    mini.forEach((b, j) => b.addEventListener('click', () => ir(j)));
+    g.querySelectorAll('[data-passo]').forEach(b => b.addEventListener('click', () => ir(atual() + Number(b.dataset.passo))));
     trilho.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault();
-      trilho.scrollBy({left: (e.key === 'ArrowRight' ? 1 : -1) * trilho.clientWidth, behavior: suave}); } });
+      ir(atual() + (e.key === 'ArrowRight' ? 1 : -1)); } });
   });
   function mostra(id, gravar) {
     const r = radios.find(x => x.value === id); if (!r) return;
@@ -135,10 +150,16 @@ img{display:block;max-width:100%;height:auto}a{color:inherit}
     if (gravar) history.replaceState(null, '', '#' + id);
   }
   radios.forEach(r => r.addEventListener('change', () => mostra(r.value, true)));
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (radios.some(r => r.value === h)) {
-    mostra(h, false);       // o id da seção não pode pular a página para a galeria
-    const topo = () => scrollTo(0, 0); topo(); setTimeout(topo, 0); addEventListener('load', topo);
-  }
+  const abrirCorDoEndereco = () => {
+    const id = location.hash.slice(1);
+    if (!radios.some(r => r.value === id)) return;
+    mostra(id, false);
+    requestAnimationFrame(() => {
+      if (location.hash.slice(1) === id) scrollTo({top: 0, behavior: 'instant'});
+    });
+  };
+  abrirCorDoEndereco();
+  addEventListener('hashchange', abrirCorDoEndereco);
+  addEventListener('load', abrirCorDoEndereco, {once:true});
 })();
 </script></body></html>

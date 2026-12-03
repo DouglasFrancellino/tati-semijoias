@@ -1,5 +1,5 @@
 {
- "assinatura": "9dcfb970bb44a183",
+ "assinatura": "5cffd11e4ff8d7b7",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -34,9 +34,14 @@
      "nome": "Dourado",
      "swatch": "dourado",
      "esgotada": false
+    },
+    {
+     "nome": "Prateado",
+     "swatch": "prateado",
+     "esgotada": false
     }
    ]
   }
  ],
- "atualizado_em": "2026-12-03T13:25-03:00"
+ "atualizado_em": "2026-12-03T14:36-03:00"
 }

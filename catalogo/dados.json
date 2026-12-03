@@ -1,5 +1,5 @@
 {
- "assinatura": "5cffd11e4ff8d7b7",
+ "assinatura": "2f943495a36da77f",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -12,11 +12,17 @@
     {
      "nome": "Dourado",
      "swatch": "dourado",
+     "id": "BRI-000013-dourado",
+     "foto": "fotos/BRI-000013-0547b4bd78.webp",
+     "preco": "R$ 46,90",
      "esgotada": false
     },
     {
      "nome": "Prateado",
      "swatch": "prateado",
+     "id": "BRI-000013-prateado",
+     "foto": "fotos/BRI-000013-d3e3f92fde.webp",
+     "preco": "R$ 46,90",
      "esgotada": false
     }
    ],
@@ -27,21 +33,28 @@
    "nome": "Brinco Argola Coração Cravejada Zircônia Banhado A Ouro 18k",
    "tipo": "Brinco",
    "preco": "R$ 52,90",
-   "foto": "fotos/BRI-000066-e1f8f2e8b9.webp",
+   "foto": "fotos/BRI-000066-5442f427e6.webp",
    "pagina": "p/BRI-000066/",
    "cores": [
     {
      "nome": "Dourado",
      "swatch": "dourado",
+     "id": "BRI-000066-dourado",
+     "foto": "fotos/BRI-000066-5442f427e6.webp",
+     "preco": "R$ 52,90",
      "esgotada": false
     },
     {
      "nome": "Prateado",
      "swatch": "prateado",
+     "id": "BRI-000066-prateado",
+     "foto": "fotos/BRI-000066-37119f66bf.webp",
+     "preco": "R$ 52,90",
      "esgotada": false
     }
-   ]
+   ],
+   "foto2": "fotos/BRI-000066-e1f8f2e8b9.webp"
   }
  ],
- "atualizado_em": "2026-12-03T14:36-03:00"
+ "atualizado_em": "2026-12-03T14:49-03:00"
 }

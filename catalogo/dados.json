@@ -1,5 +1,13 @@
 {
- "assinatura": "aec8c9025ce6da5b",
- "pecas": [],
- "atualizado_em": "2026-12-03T08:42-03:00"
+ "assinatura": "c7ecf552817308e7",
+ "pecas": [
+  {
+   "sku": "BRI-000066",
+   "nome": "Brinco Argola Dourada Cravejada com Pingente de Coração Cravejado",
+   "preco": "R$ 59,90",
+   "foto": "fotos/BRI-000066-95b8f68bfa.webp",
+   "pagina": "p/BRI-000066/"
+  }
+ ],
+ "atualizado_em": "2026-12-03T08:44-03:00"
 }

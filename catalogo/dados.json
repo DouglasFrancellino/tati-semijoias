@@ -1,5 +1,5 @@
 {
- "assinatura": "32f1eb3494e065d1",
+ "assinatura": "5b9f13c1d5292eb8",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -7,7 +7,14 @@
    "preco": "R$ 46,90",
    "foto": "fotos/BRI-000013-778b386549.webp",
    "pagina": "p/BRI-000013/"
+  },
+  {
+   "sku": "BRI-000066",
+   "nome": "Brinco Argola Coração Cravejada Zircônia Banhado A Ouro 18k",
+   "preco": "R$ 52,90",
+   "foto": "fotos/BRI-000066-95b8f68bfa.webp",
+   "pagina": "p/BRI-000066/"
   }
  ],
- "atualizado_em": "2026-12-03T10:24-03:00"
+ "atualizado_em": "2026-12-03T10:38-03:00"
 }

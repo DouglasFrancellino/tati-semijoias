@@ -1,13 +1,20 @@
 {
- "assinatura": "c7ecf552817308e7",
+ "assinatura": "d2f464b83c643090",
  "pecas": [
   {
+   "sku": "BRI-000013",
+   "nome": "Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta",
+   "preco": "R$ 46,90",
+   "foto": "fotos/BRI-000013-778b386549.webp",
+   "pagina": "p/BRI-000013/"
+  },
+  {
    "sku": "BRI-000066",
-   "nome": "Brinco Argola Dourada Cravejada com Pingente de Coração Cravejado",
-   "preco": "R$ 59,90",
+   "nome": "Brinco Argola Coração Cravejada Zircônia Banhado A Ouro 18k",
+   "preco": "R$ 52,90",
    "foto": "fotos/BRI-000066-95b8f68bfa.webp",
    "pagina": "p/BRI-000066/"
   }
  ],
- "atualizado_em": "2026-12-03T08:44-03:00"
+ "atualizado_em": "2026-12-03T10:04-03:00"
 }

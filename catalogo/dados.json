@@ -1,5 +1,5 @@
 {
- "assinatura": "46a5e6c4f13e973b",
+ "assinatura": "b55bc3617b861816",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -55,7 +55,7 @@
      "par": 0.6400725294650952
     }
    ],
-   "foto2": "fotos/BRI-000066-e1f8f2e8b9.webp"
+   "foto2": "fotos/BRI-000066-b3e5d84e1b.webp"
   },
   {
    "sku": "BRI-000067",
@@ -78,5 +78,5 @@
    "foto2": "fotos/BRI-000067-76874f7aed.webp"
   }
  ],
- "atualizado_em": "2026-12-04T15:44-03:00"
+ "atualizado_em": "2026-12-04T15:46-03:00"
 }

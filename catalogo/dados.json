@@ -1,5 +1,5 @@
 {
- "assinatura": "b55bc3617b861816",
+ "assinatura": "747ef500f3a9dbf2",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -21,7 +21,7 @@
      "nome": "Prateado",
      "swatch": "prateado",
      "id": "BRI-000013-prateado",
-     "foto": "fotos/BRI-000013-d3e3f92fde.webp",
+     "foto": "fotos/BRI-000013-ecda9f8bdd.webp",
      "preco": "R$ 46,90",
      "esgotada": false
     }
@@ -78,5 +78,5 @@
    "foto2": "fotos/BRI-000067-76874f7aed.webp"
   }
  ],
- "atualizado_em": "2026-12-04T15:46-03:00"
+ "atualizado_em": "2026-12-04T15:48-03:00"
 }

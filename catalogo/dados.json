@@ -1,5 +1,5 @@
 {
- "assinatura": "c2fa63196a2d41c7",
+ "assinatura": "188d0148b91035c4",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -76,7 +76,26 @@
     }
    ],
    "foto2": "fotos/BRI-000067-76874f7aed.webp"
+  },
+  {
+   "sku": "PUL-000001",
+   "nome": "Pulseira Olho Grego",
+   "tipo": "Pulseira",
+   "preco": "R$ 49,90",
+   "foto": "fotos/PUL-000001-a865659c2e.webp",
+   "pagina": "p/PUL-000001/",
+   "cores": [
+    {
+     "nome": "Dourado",
+     "swatch": "dourado",
+     "id": "PUL-000001",
+     "foto": "fotos/PUL-000001-a865659c2e.webp",
+     "preco": "R$ 49,90",
+     "esgotada": false
+    }
+   ],
+   "foto2": "fotos/PUL-000001-b94bd67143.webp"
   }
  ],
- "atualizado_em": "2026-12-04T16:10-03:00"
+ "atualizado_em": "2026-12-07T15:55-03:00"
 }

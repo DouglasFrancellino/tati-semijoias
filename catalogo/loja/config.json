@@ -1,9 +1,11 @@
 {
  "modo": "teste",
- "api": "https://temp-acquisitions-hazardous-shore.trycloudflare.com",
+ "api": "https://outputs-salon-eddie-blind.trycloudflare.com",
  "preparacao_dias": 1,
  "politica_trocas": "",
  "politica_privacidade": "",
+ "desconto_pix": 0,
+ "parcelas_max": 1,
  "atendimento": "https://instagram.com/tatisemijoiasrp",
  "mercadopago": true
 }

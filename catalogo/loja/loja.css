@@ -111,3 +111,15 @@ body[data-loja] .cab{position:static}
   .lj-rastreio .comprar{width:100%}
 }
 @media (max-width:30rem){.lj-form .lj-2,.lj-form .lj-3{grid-template-columns:1fr}.lj-cep{flex-direction:column}.lj-cep .comprar{width:100%}}
+
+/* Valores por meio de pagamento */
+.lj-preco-pix { display:block; font-weight:500; }
+.lj-preco-cartao { display:block; margin-top:.25rem; font-size:var(--sm, .875rem); font-weight:400; color:var(--grafite); }
+.lj-pagamentos { margin:1.25rem 0; padding:0; border:0; min-inline-size:0; display:grid; gap:.5rem; }
+.lj-pagamentos legend { padding:0; margin-bottom:.75rem; font-weight:500; }
+.lj-pagamento { display:grid; grid-template-columns:auto 1fr auto; gap:.75rem; align-items:center;
+  min-height:var(--alvo, 44px); padding:.65rem .875rem; border:1px solid var(--linha); cursor:pointer; }
+.lj-pagamento:has(input:checked) { border-color:var(--preto); }
+.lj-pagamento input { accent-color:var(--preto); }
+.lj-pagamento small { display:block; color:var(--grafite); }
+.lj-pagamento strong { white-space:nowrap; font-weight:500; }

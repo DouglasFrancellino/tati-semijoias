@@ -1,0 +1,618 @@
+/* Venda direta TATI · página da peça, carrinho em 3 etapas e página do pedido. Sem biblioteca.
+   Preço, saldo e frete valem só como vieram do servidor da loja; o pagamento só é confirmado pelo Mercado Pago. */
+(() => {
+  'use strict';
+  const script = document.currentScript;
+  const BASE = new URL('./', script.src);            // .../catalogo/loja/
+  const K_CART = 'tati_carrinho_v1', K_TESTE = 'tati_loja_teste', K_PEDIDOS = 'tati_pedidos_v1';
+  const K_CHECK = 'tati_checkout_v1', K_IDEM = 'tati_idem_v1', K_CEP = 'tati_cep_v1';
+  const MAX_ITEM = 10;
+  const qs = new URLSearchParams(location.search);
+
+  // ---------- utilidades ----------
+  const brl = c => (Number(c || 0) / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+  function el(tag, attrs, ...filhos) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const f of filhos.flat()) if (f !== null && f !== undefined && f !== false) n.append(f);
+    return n;
+  }
+  const ler = (k, padrao, loja = localStorage) => { try { const v = JSON.parse(loja.getItem(k)); return v ?? padrao; } catch { return padrao; } };
+  const gravar = (k, v, loja = localStorage) => { try { loja.setItem(k, JSON.stringify(v)); } catch { /* navegador sem espaço */ } };
+  const apagar = (k, loja = localStorage) => { try { loja.removeItem(k); } catch { /* */ } };
+  const so = t => String(t || '').replace(/\D/g, '');
+  const mascaraCep = t => { const n = so(t).slice(0, 8); return n.length > 5 ? n.slice(0, 5) + '-' + n.slice(5) : n; };
+  const mascaraCpf = t => { const n = so(t).slice(0, 11);
+    return n.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); };
+  const mascaraTel = t => { const n = so(t).slice(0, 11);
+    if (n.length <= 2) return n ? '(' + n : '';
+    const corpo = n.slice(2), meio = corpo.length > 8 ? 5 : 4;
+    return `(${n.slice(0, 2)}) ` + (corpo.length > meio ? corpo.slice(0, meio) + '-' + corpo.slice(meio) : corpo); };
+  const dias = n => `${n} dia${n === 1 ? '' : 's'} út${n === 1 ? 'il' : 'eis'}`;
+  const hora = iso => { try { return new Date(iso).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}); } catch { return ''; } };
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
+
+  // chave de teste: chega pelo link de teste e fica só neste navegador
+  if (qs.get('teste')) {
+    try { localStorage.setItem(K_TESTE, qs.get('teste')); } catch { /* */ }
+    qs.delete('teste');
+    history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash);
+  }
+  const chave = (() => { try { return localStorage.getItem(K_TESTE) || ''; } catch { return ''; } })();
+
+  let CFG = null;
+  async function carregarConfig() {
+    const r = await fetch(new URL('config.json?v=' + Date.now(), BASE), {cache: 'no-store'});
+    if (!r.ok) throw new Error('config');
+    CFG = await r.json();
+    return CFG;
+  }
+  const habilitado = () => !!(CFG && CFG.api && CFG.mercadopago && (CFG.modo === 'ativo' || (CFG.modo === 'teste' && chave)));
+
+  async function api(caminho, corpo) {
+    const op = {method: corpo ? 'POST' : 'GET', headers: {}, cache: 'no-store', credentials: 'omit'};
+    if (chave) op.headers['X-Loja-Teste'] = chave;
+    if (corpo) { op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(corpo); }
+    let r;
+    try { r = await fetch(CFG.api + caminho, op); } catch { throw {erro: 'Sem conexão com a loja agora.', rede: true}; }
+    let dados = {};
+    try { dados = await r.json(); } catch { /* resposta vazia */ }
+    if (!r.ok) throw Object.assign({status: r.status, rede: r.status >= 500}, dados, {erro: dados.erro || 'Algo deu errado. Tente de novo.'});
+    return dados;
+  }
+
+  const carrinho = () => ler(K_CART, []).filter(i => i && i.peca && i.variacao && Number.isInteger(i.quantidade) && i.quantidade > 0);
+  const totalPecas = c => c.reduce((s, i) => s + i.quantidade, 0);
+  function salvarCarrinho(c) { gravar(K_CART, c); contarCarrinho(); }
+  function contarCarrinho() {
+    const n = totalPecas(carrinho());
+    document.querySelectorAll('[data-lj-carrinho]').forEach(a => { a.textContent = n ? `Carrinho (${n})` : 'Carrinho'; });
+  }
+
+  // ---------- página da peça ----------
+  async function paginaPeca(sku) {
+    try { await carregarConfig(); } catch { return; }
+    if (!habilitado()) return;
+    let info;
+    try { info = await api('/loja/v1/catalogo?pecas=' + encodeURIComponent(sku)); } catch { return; }   // falhou: botões antigos ficam
+    if (!info.aberta || !info.pecas || !info.pecas[sku]) return;
+    const vars = info.pecas[sku].variacoes || {};
+    const nav = document.querySelector('.cab nav');
+    if (nav && !nav.querySelector('[data-lj-carrinho]')) nav.append(el('a', {href: new URL('carrinho/', BASE).href, 'data-lj-carrinho': true}, 'Carrinho'));
+    contarCarrinho();
+    const titulo = (document.querySelector('.info h1') || {}).textContent || sku;
+    document.querySelectorAll('.acoes[data-v]').forEach(acoes => {
+      const id = acoes.dataset.v, v = vars[id];
+      if (!v) return;
+      const estoque = document.querySelector(`.estoque[data-v="${CSS.escape(id)}"]`);
+      const estava = !!estoque && !estoque.hasAttribute('data-esgotado');
+      const preco = document.querySelector(`.preco[data-v="${CSS.escape(id)}"]`);
+      if (preco && v.preco) preco.textContent = brl(v.preco);
+      [...acoes.children].forEach(c => { c.hidden = true; });
+      acoes.append(blocoCompra(sku, id, v, titulo.trim(), estava, estoque));
+    });
+  }
+
+  function blocoCompra(sku, id, v, titulo, estava, estoque) {
+    const status = el('p', {class: 'lj-status', role: 'status', 'aria-live': 'polite'});
+    const disp = Math.max(0, Number(v.disponivel) || 0);
+    if (estoque) {
+      if (disp <= 0) { estoque.textContent = 'Esgotado nesta cor'; estoque.setAttribute('data-esgotado', ''); }
+      else { estoque.textContent = disp === 1 ? 'Última unidade' : 'Em estoque'; estoque.removeAttribute('data-esgotado'); }
+    }
+    if (disp <= 0) {
+      if (estava) status.textContent = 'A última unidade está reservada em outra compra. Volte em alguns minutos.';
+      return el('div', {class: 'lj-compra'}, el('button', {type: 'button', class: 'comprar', disabled: true, 'aria-disabled': 'true'}, 'Esgotada nesta cor'), status);
+    }
+    const noCarrinho = () => (carrinho().find(i => i.variacao === id && i.peca === sku) || {}).quantidade || 0;
+    const limite = () => Math.max(0, Math.min(disp, MAX_ITEM) - noCarrinho());
+    let qtd = 1;
+    const saida = el('output', {'aria-live': 'polite'}, '1');
+    const menos = el('button', {type: 'button', 'aria-label': 'Diminuir quantidade'}, '−');
+    const mais = el('button', {type: 'button', 'aria-label': 'Aumentar quantidade'}, '+');
+    const add = el('button', {type: 'button', class: 'comprar'}, 'Adicionar ao carrinho');
+    const atualizar = () => {
+      const lim = limite();
+      qtd = Math.max(1, Math.min(qtd, Math.max(lim, 1)));
+      saida.textContent = String(qtd);
+      menos.disabled = qtd <= 1; mais.disabled = qtd >= lim;
+      add.disabled = lim <= 0;
+      if (lim <= 0) add.textContent = 'Todas as unidades estão no carrinho';
+    };
+    menos.addEventListener('click', () => { qtd--; atualizar(); });
+    mais.addEventListener('click', () => { qtd++; atualizar(); });
+    add.addEventListener('click', () => {
+      if (limite() < qtd) { atualizar(); return; }
+      const c = carrinho();
+      const foto = document.querySelector(`.galeria[data-v="${CSS.escape(id)}"] img`);
+      const item = c.find(i => i.variacao === id && i.peca === sku);
+      if (item) item.quantidade += qtd;
+      else c.push({peca: sku, variacao: id, quantidade: qtd, titulo, cor: v.cor || '', preco: v.preco,
+                   foto: foto ? foto.src : '', pagina: location.href.split('#')[0] + '#' + id});
+      salvarCarrinho(c);
+      status.replaceChildren(el('span', {class: 'lj-ok'}, 'Adicionado ao carrinho · ',
+        el('a', {href: new URL('carrinho/', BASE).href}, `Ver carrinho (${totalPecas(c)})`)));
+      qtd = 1; atualizar();
+    });
+    atualizar();
+    return el('div', {class: 'lj-compra'},
+      el('div', {class: 'lj-linha'}, el('div', {class: 'lj-qtd', role: 'group', 'aria-label': 'Quantidade'}, menos, saida, mais), add),
+      status, blocoFrete(() => qtd + noCarrinho()));
+  }
+
+  function blocoFrete(pecas) {
+    const entrada = el('input', {type: 'text', inputmode: 'numeric', autocomplete: 'postal-code', placeholder: '00000-000',
+                                 'aria-label': 'CEP', maxlength: '9', value: mascaraCep(ler(K_CEP, ''))});
+    entrada.addEventListener('input', () => { entrada.value = mascaraCep(entrada.value); });
+    const lista = el('ul', {class: 'lj-opcoes', 'aria-live': 'polite'});
+    const msg = el('p', {class: 'lj-status', role: 'status'});
+    const nota = el('p', {class: 'ajuda', hidden: true});
+    async function calcular(ev) {
+      if (ev) ev.preventDefault();
+      const cep = so(entrada.value);
+      lista.replaceChildren(); nota.hidden = true;
+      if (cep.length !== 8) { msg.textContent = 'Confira o CEP: são 8 números.'; entrada.focus(); return; }
+      msg.textContent = 'Calculando…';
+      try {
+        const r = await api('/loja/v1/frete', {cep, pecas: Math.max(1, pecas())});
+        gravar(K_CEP, cep);
+        msg.textContent = '';
+        lista.replaceChildren(...r.opcoes.map(o => el('li', {}, el('b', {}, o.servico), ` · ${brl(o.preco)} · chega em até ${dias(o.prazo_dias)}`)));
+        nota.textContent = `Prazo já inclui ${dias(r.preparacao_dias)} de preparação. Valor conferido de novo no carrinho.`;
+        nota.hidden = false;
+      } catch (e) {
+        if (e.rede || e.status === 409) {
+          msg.replaceChildren('Não conseguimos calcular o frete agora. Tente de novo ou siga para o carrinho. ',
+            el('button', {type: 'button', class: 'lj-link', onclick: () => calcular()}, 'Tentar de novo'));
+        } else msg.textContent = e.erro;
+      }
+    }
+    const form = el('form', {class: 'lj-cep', novalidate: true, onsubmit: calcular}, entrada,
+                    el('button', {type: 'submit', class: 'comprar comprar--sec'}, 'Calcular'));
+    return el('details', {class: 'lj-frete'}, el('summary', {}, 'Calcular frete'),
+              el('div', {class: 'corpo'}, form, msg, lista, nota));
+  }
+
+  // ---------- carrinho ----------
+  const E = {passo: 1, cotacao: null, servico: '', cli: {}, end: {}, aceite: false, erro: '', aviso: '', esgotados: new Set(),
+             removido: null, enviando: false, erros: {}, travado: {cidade: true}};
+
+  function pausada(main) {
+    main.replaceChildren(el('div', {class: 'lj-vazio'}, el('h1', {class: 'lj-titulo'}, 'Compras pausadas'),
+      el('p', {class: 'lj-frase'}, 'Estamos atualizando a loja. Volte em instantes.'),
+      el('a', {class: 'comprar', href: new URL('../', BASE).href}, 'Ver catálogo')));
+  }
+
+  async function paginaCarrinho() {
+    const main = document.getElementById('lj-app');
+    contarCarrinho();
+    try { await carregarConfig(); } catch { pausada(main); return; }
+    if (!habilitado()) { pausada(main); return; }
+    Object.assign(E, ler(K_CHECK, {}, sessionStorage));
+    E.esgotados = new Set(); E.erros = {}; E.travado = {cidade: true};
+    if (E.passo > 1 && !carrinho().length) E.passo = 1;
+    await conferirDisponibilidade();
+    if (E.passo >= 2 && E.end.cep) await cotar(E.end.cep, true);
+    render();
+    document.addEventListener('focusin', ev => { if (ev.target.matches('input')) document.body.setAttribute('data-teclado', ''); });
+    document.addEventListener('focusout', () => document.body.removeAttribute('data-teclado'));
+  }
+
+  function salvarRascunho() {
+    gravar(K_CHECK, {passo: E.passo, servico: E.servico, cli: E.cli, end: E.end, cotacao: E.cotacao}, sessionStorage);
+  }
+
+  async function conferirDisponibilidade() {
+    const c = carrinho();
+    if (!c.length) return;
+    const pecas = [...new Set(c.map(i => i.peca))];
+    let r;
+    try { r = await api('/loja/v1/catalogo?pecas=' + encodeURIComponent(pecas.join(','))); } catch { return; }
+    if (!r.aberta) return;
+    let mudou = false;
+    for (const i of c) {
+      const v = ((r.pecas[i.peca] || {}).variacoes || {})[i.variacao];
+      const disp = v ? Math.max(0, Number(v.disponivel) || 0) : 0;
+      if (v && v.preco && v.preco !== i.preco) { i.preco = v.preco; mudou = true; }
+      if (disp <= 0) E.esgotados.add(i.variacao);
+      else if (i.quantidade > Math.min(disp, MAX_ITEM)) { i.quantidade = Math.min(disp, MAX_ITEM); mudou = true; E.aviso = 'Ajustamos a quantidade ao que temos em estoque.'; }
+      i.limite = Math.min(disp, MAX_ITEM);
+    }
+    salvarCarrinho(c);
+    if (mudou && !E.aviso) E.aviso = 'Um preço foi atualizado. Confira o total.';
+  }
+
+  const subtotal = () => carrinho().filter(i => !E.esgotados.has(i.variacao)).reduce((s, i) => s + i.preco * i.quantidade, 0);
+  const opcaoFrete = () => E.cotacao && E.cotacao.opcoes.find(o => o.servico === E.servico);
+  const total = () => subtotal() + (opcaoFrete() ? opcaoFrete().preco : 0);
+
+  async function cotar(cep, silencioso) {
+    const anterior = opcaoFrete();
+    try {
+      E.cotacao = await api('/loja/v1/frete', {cep, pecas: Math.max(1, totalPecas(carrinho()))});
+      E.erros.cep = '';
+      if (!E.cotacao.opcoes.some(o => o.servico === E.servico)) E.servico = (E.cotacao.opcoes[0] || {}).servico || '';
+      const nova = opcaoFrete();
+      if (anterior && nova && anterior.preco !== nova.preco) E.aviso = `O frete foi atualizado para ${brl(nova.preco)}.`;
+    } catch (e) {
+      E.cotacao = null;
+      if (!silencioso) E.erros.cep = e.rede || e.status === 409 ? 'Não conseguimos calcular o frete agora. Tente de novo.' : e.erro;
+    }
+    salvarRascunho();
+  }
+
+  function passos(main) {
+    const nomes = ['Carrinho', 'Entrega', 'Revisão'];
+    main.append(el('ol', {class: 'lj-passos', 'aria-label': 'Etapas da compra'},
+      nomes.map((n, i) => el('li', {'aria-current': E.passo === i + 1 ? 'step' : null}, el('span', {}, String(i + 1)), n))),
+      el('p', {class: 'eyebrow lj-passo-movel'}, `Etapa ${E.passo} de 3 · ${nomes[E.passo - 1]}`));
+  }
+
+  function resumo(acao, extra) {
+    const op = opcaoFrete();
+    const n = totalPecas(carrinho().filter(i => !E.esgotados.has(i.variacao)));
+    return el('aside', {class: 'lj-resumo' + (E.passo === 3 ? '' : ' lj-resumo--etapa'), id: 'lj-resumo', 'aria-label': 'Resumo do pedido'},
+      el('p', {class: 'eyebrow'}, 'Resumo'),
+      el('dl', {}, el('dt', {}, `Peças (${n})`), el('dd', {}, brl(subtotal())),
+         el('dt', {}, op ? `Frete ${op.servico}` : 'Frete'), el('dd', {}, op ? brl(op.preco) : 'na próxima etapa'),
+         el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(total()))),
+      op ? el('p', {class: 'ajuda'}, `Chega em até ${dias(op.prazo_dias)} depois do pagamento.`) : null,
+      ...(extra || []),
+      acao ? el('div', {class: 'lj-acao-principal'}, acao()) : null);
+  }
+
+  function barra(main, rotulo, fazer, desativado, classe) {
+    main.setAttribute('data-barra', '');
+    return el('div', {class: 'lj-barra'},
+      el('button', {type: 'button', class: 'lj-total-btn', 'aria-controls': 'lj-resumo',
+                    onclick: () => { const r = document.getElementById('lj-resumo'); r.classList.toggle('lj-resumo--etapa'); r.scrollIntoView({behavior: 'smooth'}); }},
+         'Total ', el('b', {}, brl(total())), ' ▴'),
+      el('button', {type: 'button', class: classe || 'comprar', 'aria-disabled': classe && classe.includes('lj-pagar') ? String(!E.aceite) : null,
+                    disabled: desativado || null, onclick: fazer}, rotulo));
+  }
+
+  function avisos() {
+    const n = [];
+    if (E.erro) n.push(el('p', {class: 'lj-erro', role: 'alert'}, E.erro));
+    if (E.aviso) n.push(el('p', {class: 'lj-status lj-ok', role: 'status'}, E.aviso));
+    return n;
+  }
+
+  function render() {
+    const main = document.getElementById('lj-app');
+    main.replaceChildren(); main.removeAttribute('data-barra');
+    if (CFG.modo === 'teste') main.append(el('p', {class: 'lj-selo'}, 'Loja em teste'));
+    const c = carrinho();
+    if (!c.length && E.passo === 1) {
+      main.append(el('div', {class: 'lj-vazio'}, el('h1', {class: 'lj-titulo'}, 'Seu carrinho está vazio.'),
+        E.removido ? desfazer() : null,
+        el('a', {class: 'comprar', href: new URL('../', BASE).href}, 'Ver catálogo')));
+      return;
+    }
+    passos(main);
+    const [conteudo, rotulo, fazer, bloqueado, extra] = E.passo === 1 ? etapaCarrinho(c) : E.passo === 2 ? etapaEntrega() : etapaRevisao();
+    const pagar3 = E.passo === 3 ? {class: 'comprar lj-pagar', 'aria-disabled': String(!E.aceite)} : {class: 'comprar'};
+    main.append(el('div', {class: 'lj-grade'}, el('div', {}, ...avisos(), conteudo),
+      resumo(() => el('button', {type: 'button', ...pagar3, disabled: bloqueado || null, onclick: fazer}, rotulo), extra)));
+    main.append(barra(main, rotulo, fazer, bloqueado, pagar3.class));
+    E.aviso = '';
+  }
+
+  function irPara(n) { E.passo = n; E.erro = ''; salvarRascunho(); render(); scrollTo({top: 0}); }
+
+  function desfazer() {
+    return el('p', {class: 'lj-status'}, 'Item removido · ', el('button', {type: 'button', class: 'lj-link', onclick: () => {
+      const c = carrinho(); c.splice(Math.min(E.removido.pos, c.length), 0, E.removido.item); E.removido = null; salvarCarrinho(c); render();
+    }}, 'Desfazer'));
+  }
+
+  function etapaCarrinho(c) {
+    const lista = el('ul', {class: 'lj-itens'}, c.map((i, pos) => {
+      const esgotado = E.esgotados.has(i.variacao);
+      const lim = Math.max(1, i.limite || MAX_ITEM);
+      const mudar = d => { const cc = carrinho(); cc[pos].quantidade = Math.max(1, Math.min(lim, cc[pos].quantidade + d)); salvarCarrinho(cc); render(); };
+      return el('li', {class: 'lj-item' + (esgotado ? ' lj-item--esgotado' : '')},
+        el('a', {href: i.pagina, tabindex: '-1'}, el('img', {src: i.foto, alt: '', width: '88', height: '110', loading: 'lazy'})),
+        el('div', {},
+          el('h3', {}, el('a', {href: i.pagina}, i.titulo)),
+          el('p', {}, i.cor),
+          esgotado ? el('p', {class: 'lj-msg'}, 'Esgotou enquanto você escolhia') : null,
+          el('div', {class: 'lj-acoes-item'},
+            esgotado ? el('span') : el('div', {class: 'lj-qtd', role: 'group', 'aria-label': 'Quantidade de ' + i.titulo},
+              el('button', {type: 'button', 'aria-label': 'Diminuir', disabled: i.quantidade <= 1 || null, onclick: () => mudar(-1)}, '−'),
+              el('output', {}, String(i.quantidade)),
+              el('button', {type: 'button', 'aria-label': 'Aumentar', disabled: i.quantidade >= lim || null, onclick: () => mudar(1)}, '+')),
+            el('span', {class: 'lj-preco'}, brl(i.preco * i.quantidade)),
+            el('button', {type: 'button', class: 'lj-link', onclick: () => {
+              const cc = carrinho(); E.removido = {item: cc.splice(pos, 1)[0], pos}; E.esgotados.delete(i.variacao); salvarCarrinho(cc); render();
+            }}, 'Remover'))));
+    }));
+    const bloqueado = c.every(i => E.esgotados.has(i.variacao)) || c.some(i => E.esgotados.has(i.variacao));
+    return [el('div', {}, el('h1', {class: 'lj-titulo'}, 'Carrinho'), E.removido ? desfazer() : null, lista,
+               bloqueado ? el('p', {class: 'ajuda'}, 'Remova as peças esgotadas para continuar.') : null),
+            'Continuar para entrega', () => irPara(2), bloqueado];
+  }
+
+  function campo(id, rotulo, attrs, ajuda, alvo = E.cli) {
+    const entrada = el('input', {class: 'lj-in', id: 'lj-' + id, name: id, value: alvo[id] || '', 'aria-invalid': E.erros[id] ? 'true' : null,
+                                 'aria-describedby': (E.erros[id] || ajuda) ? 'lj-' + id + '-m' : null, ...attrs});
+    entrada.addEventListener('input', () => { alvo[id] = entrada.value; salvarRascunho(); });
+    return el('div', {class: 'lj-campo'}, el('label', {for: 'lj-' + id}, rotulo), entrada,
+      E.erros[id] ? el('span', {class: 'lj-msg', id: 'lj-' + id + '-m'}, E.erros[id]) : ajuda ? el('small', {id: 'lj-' + id + '-m'}, ajuda) : null);
+  }
+
+  function etapaEntrega() {
+    const cepIn = el('input', {class: 'lj-in', id: 'lj-cep', inputmode: 'numeric', autocomplete: 'postal-code', maxlength: '9',
+                               value: mascaraCep(E.end.cep || ler(K_CEP, '')), 'aria-invalid': E.erros.cep ? 'true' : null});
+    cepIn.addEventListener('input', async () => {
+      cepIn.value = mascaraCep(cepIn.value);
+      const cep = so(cepIn.value);
+      if (cep.length === 8 && cep !== E.end.cep) { E.end.cep = cep; gravar(K_CEP, cep); await buscarEndereco(cep); await cotar(cep); render(); document.getElementById('lj-numero')?.focus(); }
+    });
+    const opcoes = E.cotacao ? el('div', {class: 'chips', role: 'radiogroup', 'aria-label': 'Forma de entrega'},
+      E.cotacao.opcoes.map(o => el('label', {class: 'chip'},
+        el('input', {type: 'radio', name: 'servico', value: o.servico, checked: E.servico === o.servico || null,
+                     onchange: () => { E.servico = o.servico; salvarRascunho(); render(); }}),
+        el('span', {}, el('b', {}, o.servico), ` · ${brl(o.preco)} · até ${dias(o.prazo_dias)}`)))) : null;
+    const travar = id => E.travado.cidade ? {readonly: true} : {};
+    const corpo = el('form', {class: 'lj-form', novalidate: true, onsubmit: ev => { ev.preventDefault(); revisar(); }},
+      el('h1', {class: 'lj-titulo'}, 'Entrega'),
+      el('fieldset', {}, el('legend', {}, 'Endereço'),
+        el('div', {class: 'lj-campo'}, el('label', {for: 'lj-cep'}, 'CEP'),
+          el('div', {class: 'lj-cep'}, cepIn, el('button', {type: 'button', class: 'comprar comprar--sec', onclick: async () => {
+            const cep = so(cepIn.value);
+            if (cep.length !== 8) { E.erros.cep = 'Confira o CEP: são 8 números.'; render(); return; }
+            E.end.cep = cep; await buscarEndereco(cep); await cotar(cep); render(); }}, 'Calcular')),
+          E.erros.cep ? el('span', {class: 'lj-msg'}, E.erros.cep) : null),
+        opcoes,
+        E.cotacao ? el('p', {class: 'ajuda'}, `Prazo conta a partir do pagamento e já inclui ${dias(E.cotacao.preparacao_dias)} de preparação.`) : null,
+        campo('logradouro', 'Rua', {autocomplete: 'address-line1'}, null, E.end),
+        el('div', {class: 'lj-3'}, campo('numero', 'Número', {inputmode: 'numeric', autocomplete: 'off'}, null, E.end),
+          campo('complemento', 'Complemento (opcional)', {autocomplete: 'address-line2'}, null, E.end)),
+        campo('bairro', 'Bairro', {autocomplete: 'address-level3'}, null, E.end),
+        el('div', {class: 'lj-3'}, campo('cidade', 'Cidade', {autocomplete: 'address-level2', ...travar()}, null, E.end),
+          campo('uf', 'UF', {autocomplete: 'address-level1', maxlength: '2', ...travar()}, null, E.end)),
+        E.travado.cidade && E.end.cidade ? el('button', {type: 'button', class: 'lj-link', onclick: () => { E.travado.cidade = false; render(); }}, 'Alterar cidade') : null),
+      el('fieldset', {}, el('legend', {}, 'Seus dados'),
+        campo('nome', 'Nome completo', {autocomplete: 'name'}),
+        campo('email', 'E-mail', {type: 'email', autocomplete: 'email', inputmode: 'email'}, 'Para contato sobre o pedido.'),
+        el('div', {class: 'lj-2'}, campo('cpf', 'CPF', {inputmode: 'numeric', autocomplete: 'off', maxlength: '14', placeholder: '000.000.000-00'}, 'Usado na nota e na etiqueta dos Correios.'),
+          campo('telefone', 'Celular', {type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', maxlength: '15', placeholder: '(00) 00000-0000'}))));
+    const mascarar = (id, f) => { const i = corpo.querySelector('#lj-' + id); i.value = f(i.value);
+      i.addEventListener('input', () => { i.value = f(i.value); E.cli[id] = i.value; salvarRascunho(); }); };
+    mascarar('cpf', mascaraCpf);
+    mascarar('telefone', mascaraTel);
+    return [corpo, 'Revisar pedido', revisar, false];
+  }
+
+  async function buscarEndereco(cep) {
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {cache: 'force-cache', referrerPolicy: 'no-referrer'});
+      const d = await r.json();
+      if (d.erro) { E.travado.cidade = false; return; }
+      Object.assign(E.end, {logradouro: d.logradouro || E.end.logradouro || '', bairro: d.bairro || E.end.bairro || '',
+                            cidade: d.localidade || '', uf: d.uf || ''});
+      E.travado.cidade = !!d.localidade;
+    } catch { E.travado.cidade = false; }   // sem consulta: a pessoa digita
+    salvarRascunho();
+  }
+
+  function cpfOk(t) {
+    const n = so(t);
+    if (n.length !== 11 || /^(\d)\1+$/.test(n)) return false;
+    for (const t2 of [9, 10]) {
+      let s = 0; for (let i = 0; i < t2; i++) s += Number(n[i]) * (t2 + 1 - i);
+      if ((s * 10) % 11 % 10 !== Number(n[t2])) return false;
+    }
+    return true;
+  }
+
+  function validar() {
+    const e = {}, c = E.cli, d = E.end;
+    if (so(d.cep).length !== 8) e.cep = 'Confira o CEP: são 8 números.';
+    else if (!opcaoFrete()) e.cep = 'Calcule e escolha o frete.';
+    if (!String(d.logradouro || '').trim()) e.logradouro = 'Informe a rua';
+    if (!String(d.numero || '').trim()) e.numero = 'Informe o número';
+    if (!String(d.bairro || '').trim()) e.bairro = 'Informe o bairro';
+    if (!String(d.cidade || '').trim()) e.cidade = 'Informe a cidade';
+    if (!/^[A-Za-z]{2}$/.test(String(d.uf || '').trim())) e.uf = 'UF';
+    if (String(c.nome || '').trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(c.email || '').trim())) e.email = 'E-mail incompleto';
+    if (!cpfOk(c.cpf)) e.cpf = 'CPF inválido';
+    const tel = so(c.telefone); if (tel.length < 10 || tel.length > 11) e.telefone = 'Celular com DDD';
+    return e;
+  }
+
+  function revisar() {
+    E.erros = validar();
+    if (Object.keys(E.erros).length) {
+      render();
+      const primeiro = document.querySelector('[aria-invalid=true]');
+      if (primeiro) primeiro.focus();
+      return;
+    }
+    irPara(3);
+  }
+
+  function etapaRevisao() {
+    const c = carrinho(), op = opcaoFrete(), d = E.end;
+    if (!op) { E.passo = 2; return etapaEntrega(); }
+    const politica = (id, titulo, texto) => el('details', {class: 'lj-politicas', id}, el('summary', {}, titulo),
+      el('div', {}, texto || '[Texto da política em aprovação. Loja em teste.]'));
+    const abrirPolitica = id => ev => { ev.preventDefault(); const d = document.getElementById(id); d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'center'}); };
+    const aceite = el('input', {type: 'checkbox', id: 'lj-aceite', checked: E.aceite || null, onchange: ev => {
+      E.aceite = ev.target.checked; E.erro = '';
+      document.querySelectorAll('.lj-pagar').forEach(b => b.setAttribute('aria-disabled', String(!E.aceite)));
+      const m = document.getElementById('lj-aceite-m'); if (m) m.textContent = ''; }});
+    const blocoAceite = el('div', {class: 'lj-aceite-bloco'},
+      el('label', {class: 'lj-aceite', for: 'lj-aceite'}, aceite,
+        el('span', {}, 'Li e aceito a ', el('a', {href: '#lj-pol-trocas', onclick: abrirPolitica('lj-pol-trocas')}, 'política de trocas'),
+          ' e o direito de arrependimento em até 7 dias, e a ', el('a', {href: '#lj-pol-priv', onclick: abrirPolitica('lj-pol-priv')}, 'política de privacidade'), '.')),
+      el('p', {class: 'lj-msg', id: 'lj-aceite-m', role: 'alert'}));
+    const corpo = el('div', {},
+      el('h1', {class: 'lj-titulo'}, 'Revisão'),
+      el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, 'Itens'),
+        ...c.map(i => el('p', {}, `${i.quantidade}× ${i.titulo} · ${i.cor} · ${brl(i.preco * i.quantidade)}`))),
+        el('button', {type: 'button', class: 'lj-link', onclick: () => irPara(1)}, 'Alterar')),
+      el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, 'Entrega'),
+        el('p', {}, `${d.logradouro}, ${d.numero}${d.complemento ? ' · ' + d.complemento : ''}`),
+        el('p', {}, `${d.bairro} · ${d.cidade}/${String(d.uf).toUpperCase()} · ${mascaraCep(d.cep)}`),
+        el('p', {}, `${op.servico} · ${brl(op.preco)} · até ${dias(op.prazo_dias)}`),
+        el('p', {}, `${E.cli.nome} · ${E.cli.email}`)),
+        el('button', {type: 'button', class: 'lj-link', onclick: () => irPara(2)}, 'Alterar')),
+      el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, 'Pagamento'), el('p', {}, 'Pix ou cartão, no Mercado Pago. Mesmo preço nos dois.'))),
+      politica('lj-pol-trocas', 'Política de trocas e arrependimento', CFG.politica_trocas),
+      politica('lj-pol-priv', 'Política de privacidade', CFG.politica_privacidade));
+    return [corpo, E.enviando ? 'Conferindo disponibilidade…' : 'Pagar com Mercado Pago', pagar, E.enviando,
+            [blocoAceite, el('p', {class: 'ajuda'}, 'Você vai para o Mercado Pago para pagar com Pix ou cartão.')]];
+  }
+
+  async function pagar() {
+    if (E.enviando) return;
+    if (!E.aceite) {
+      const m = document.getElementById('lj-aceite-m'); if (m) m.textContent = 'Marque o aceite para continuar.';
+      const a = document.getElementById('lj-aceite'); if (a) { a.scrollIntoView({behavior: 'smooth', block: 'center'}); a.focus({preventScroll: true}); }
+      return;
+    }
+    let idem = ler(K_IDEM, '', sessionStorage);
+    if (!idem) { idem = uuid(); gravar(K_IDEM, idem, sessionStorage); }
+    E.enviando = true; E.erro = ''; render();
+    const c = carrinho();
+    const corpo = {idempotencia: idem, itens: c.map(i => ({peca: i.peca, variacao: i.variacao, quantidade: i.quantidade})),
+                   cep: so(E.end.cep), servico: E.servico, total_esperado: total(), aceite: true,
+                   cliente: {nome: E.cli.nome, email: E.cli.email, cpf: so(E.cli.cpf), telefone: so(E.cli.telefone)},
+                   endereco: {logradouro: E.end.logradouro, numero: E.end.numero, complemento: E.end.complemento || '',
+                              bairro: E.end.bairro, cidade: E.end.cidade, uf: String(E.end.uf || '').toUpperCase()}};
+    try {
+      const r = await api('/loja/v1/pedidos', corpo);
+      const lista = ler(K_PEDIDOS, []).filter(p => p.codigo !== r.codigo).slice(-9);
+      lista.push({codigo: r.codigo, url: r.url_pedido, em: new Date().toISOString()});
+      gravar(K_PEDIDOS, lista);
+      apagar(K_IDEM, sessionStorage); apagar(K_CHECK, sessionStorage); salvarCarrinho([]);
+      location.assign(r.checkout_url || r.url_pedido);
+    } catch (e) {
+      E.enviando = false;
+      if (!e.rede) apagar(K_IDEM, sessionStorage);       // falha definitiva: a próxima tentativa é outro pedido
+      if (e.pausada) { pausada(document.getElementById('lj-app')); return; }
+      if (e.esgotado) { await conferirDisponibilidade(); E.esgotados.add(e.variacao); E.passo = 1; E.erro = 'Uma peça esgotou antes do pagamento. Revise o carrinho.'; }
+      else if (e.mudou) { await conferirDisponibilidade(); await cotar(so(E.end.cep), true); E.erro = 'O frete mudou. Confira o novo total.'; }
+      else if (e.campo && e.campo !== 'aceite') { E.erros = {[e.campo]: e.erro}; E.passo = 2; E.erro = e.erro; }
+      else if (e.codigo) { E.erro = 'Este pedido já foi criado. Abra o link do pedido no seu e-mail ou neste navegador.'; }
+      else E.erro = e.erro;
+      salvarRascunho(); render();
+    }
+  }
+
+  // ---------- página do pedido ----------
+  const TEXTOS = {
+    pago: ['Pagamento confirmado', 'Recebemos seu pedido. Vamos separar suas peças. Guarde este link: é por ele que você acompanha a separação e o rastreio.'],
+    separado: ['Estamos separando suas peças', null], etiqueta_pronta: ['Estamos separando suas peças', null],
+    postado: ['Seu pedido foi postado', 'Acompanhe pelo código de rastreio dos Correios.'],
+    entregue: ['Pedido entregue', 'Esperamos que você ame. Trocas em até 7 dias.'],
+    excecao: ['Estamos conferindo seu pedido', 'Está tudo registrado. Se precisarmos de algo, falamos com você pelo e-mail do pedido.'],
+  };
+
+  async function paginaPedido() {
+    const main = document.getElementById('lj-app');
+    const codigo = qs.get('c') || '', token = qs.get('t') || '';
+    const falha = t => main.replaceChildren(el('div', {class: 'lj-pedido'}, el('h1', {}, 'Não conseguimos abrir seu pedido'),
+      el('p', {class: 'lj-frase'}, t), el('button', {type: 'button', class: 'comprar comprar--sec', onclick: () => location.reload()}, 'Tentar de novo')));
+    if (!/^SITE-[A-Z0-9]{6}$/.test(codigo) || !token) { falha('O link está incompleto. Abra o link do pedido de novo.'); return; }
+    try { await carregarConfig(); } catch { falha('Tente de novo em instantes.'); return; }
+    if (!CFG.api) { falha('A loja está em manutenção. Tente de novo em instantes.'); return; }
+    const retorno = qs.get('status') || qs.get('collection_status') || '';
+    const tipo = qs.get('payment_type') || '';
+    let tentativas = 0, timer = null;
+    async function carregar() {
+      clearTimeout(timer);
+      let p;
+      try { p = await api(`/loja/v1/pedidos/${codigo}?t=${encodeURIComponent(token)}`); }
+      catch (e) { falha(e.status === 404 ? 'Confira se o link está completo.' : 'Tente de novo em instantes.'); return; }
+      const intervalo = desenhar(p);
+      if (intervalo && tentativas++ < 45) timer = setTimeout(carregar, intervalo);
+    }
+    async function pagarDeNovo(botao) {
+      botao.disabled = true; botao.textContent = 'Abrindo o Mercado Pago…';
+      try {
+        const p = await api(`/loja/v1/pedidos/${codigo}/pagar`, {t: token});
+        if (p.checkout_url) { location.assign(p.checkout_url); return; }
+        desenhar(p);
+      } catch (e) {
+        botao.disabled = false; botao.textContent = 'Tentar de novo';
+        main.querySelector('.lj-pedido').prepend(el('p', {class: 'lj-erro', role: 'alert'}, e.erro));
+        if (e.expirado) carregar();
+      }
+    }
+    function desenhar(p) {
+      const voltar = new URL('../carrinho/', BASE).href, catalogo = new URL('../', BASE).href;
+      let titulo, frase, acao = null, intervalo = 0;
+      const pix = /bank_transfer|pix/.test(tipo);
+      if (p.estado === 'aguardando_pagamento') {
+        if (p.financeiro === 'recusado' || /rejected|null|failure/.test(retorno)) {
+          [titulo, frase] = ['Seu pagamento não foi aprovado', 'Nenhum valor foi cobrado. Tente outro cartão ou pague com Pix.'];
+          acao = el('button', {type: 'button', class: 'comprar', onclick: ev => pagarDeNovo(ev.currentTarget)}, 'Tentar de novo');
+        } else if (pix || /pending|in_process/.test(retorno)) {
+          [titulo, frase] = ['Aguardando o Pix', 'Assim que o pagamento cair, confirmamos aqui. Não pague de novo.'];
+          acao = p.checkout_url ? el('a', {class: 'comprar', href: p.checkout_url}, 'Abrir o Pix no Mercado Pago') : null;
+          intervalo = 8000;
+        } else if (retorno === 'approved') {
+          [titulo, frase] = ['Estamos confirmando seu pagamento', 'Isso leva poucos segundos. Esta página atualiza sozinha.'];
+          acao = el('button', {type: 'button', class: 'comprar comprar--sec', onclick: () => carregar()}, 'Atualizar');
+          intervalo = 4000;
+        } else {
+          [titulo, frase] = ['Falta concluir o pagamento', `Suas peças estão reservadas até ${hora(p.reserva_ate)}. Pague com Pix ou cartão no Mercado Pago.`];
+          acao = el('button', {type: 'button', class: 'comprar', onclick: ev => pagarDeNovo(ev.currentTarget)}, 'Pagar com Mercado Pago');
+          intervalo = 15000;
+        }
+      } else if (p.estado === 'expirado' || (p.estado === 'cancelado' && p.financeiro !== 'reembolsado')) {
+        [titulo, frase] = ['O prazo para concluir esta compra terminou', 'As peças foram liberadas. Confira a disponibilidade antes de tentar de novo.'];
+        acao = el('a', {class: 'comprar', href: voltar}, 'Voltar ao carrinho');
+      } else if (p.estado === 'cancelado') {
+        [titulo, frase] = ['Pedido cancelado e reembolsado', 'O valor volta pelo mesmo meio de pagamento.'];
+        acao = el('a', {class: 'comprar comprar--sec', href: catalogo}, 'Ver catálogo');
+      } else {
+        [titulo, frase] = TEXTOS[p.estado] || [p.rotulo, ''];
+        if (p.estado === 'separado' || p.estado === 'etiqueta_pronta') frase = `Postagem em até ${dias((CFG && CFG.preparacao_dias) || 1)}.`;
+        if (p.estado === 'pago') {
+          const link = `${location.origin}${location.pathname}?c=${encodeURIComponent(codigo)}&t=${encodeURIComponent(token)}`;
+          acao = el('div', {class: 'lj-linha'},
+            el('button', {type: 'button', class: 'comprar', onclick: async ev => {
+              try { await navigator.clipboard.writeText(link); ev.currentTarget.textContent = 'Link copiado'; } catch { /* */ } }}, 'Copiar link do pedido'),
+            el('a', {class: 'comprar comprar--sec', href: catalogo}, 'Continuar comprando'));
+        }
+        if (p.estado === 'entregue') acao = el('a', {class: 'comprar comprar--sec', href: (CFG && CFG.atendimento) || catalogo, rel: 'noopener'}, 'Como trocar');
+      }
+      const pagos = ['pago', 'separado', 'etiqueta_pronta', 'postado', 'entregue'];
+      const etapa = pagos.indexOf(p.estado);
+      const linha = etapa >= 0 ? el('ol', {class: 'lj-linha-tempo', 'aria-label': 'Andamento'},
+        [['Pago', 0], ['Em separação', 1], ['Postado', 3], ['Entregue', 4]].map(([n, i]) => el('li', {'data-feito': etapa >= i || null}, n))) : null;
+      const rastreio = p.rastreio ? el('div', {class: 'lj-rastreio'}, el('code', {}, p.rastreio),
+        el('button', {type: 'button', class: 'comprar comprar--sec', onclick: async ev => {
+          try { await navigator.clipboard.writeText(p.rastreio); ev.currentTarget.textContent = 'Código copiado'; } catch { /* */ } }}, 'Copiar código'),
+        el('a', {class: 'comprar', href: 'https://rastreamento.correios.com.br/app/index.php', rel: 'noopener'}, 'Rastrear nos Correios')) : null;
+      main.replaceChildren(el('div', {class: 'lj-pedido'},
+        p.teste ? el('p', {class: 'lj-selo'}, 'Pedido de teste') : null,
+        el('p', {class: 'eyebrow'}, `Pedido #${p.codigo}`), el('h1', {}, titulo), frase ? el('p', {class: 'lj-frase'}, frase) : null,
+        rastreio, acao, linha,
+        el('div', {class: 'lj-resumo'}, el('p', {class: 'eyebrow'}, 'Resumo'),
+          el('dl', {}, ...p.itens.flatMap(i => [el('dt', {}, `${i.quantidade}× ${i.titulo} · ${i.cor}`), el('dd', {}, brl(i.preco * i.quantidade))]),
+            el('dt', {}, `Frete ${p.servico}`), el('dd', {}, brl(p.frete)),
+            el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(p.total))),
+          el('p', {class: 'ajuda'}, `Entrega em ${p.cidade} · até ${dias(p.prazo_dias)} depois do pagamento.`))));
+      return intervalo;
+    }
+    carregar();
+  }
+
+  // ---------- início ----------
+  const pagina = document.body.dataset.loja;
+  if (script.dataset.peca) paginaPeca(script.dataset.peca);
+  else if (pagina === 'carrinho') paginaCarrinho();
+  else if (pagina === 'pedido') paginaPedido();
+})();

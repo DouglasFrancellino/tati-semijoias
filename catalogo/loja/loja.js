@@ -12,7 +12,6 @@
   // ---------- utilidades ----------
   const brl = c => (Number(c || 0) / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
   const descontoUnitario = (preco, pct) => Math.floor((preco * Math.round(pct * 100) + 5000) / 10000);   // igual ao servidor, em inteiros (pct com até 2 casas)
-  const pctTexto = pct => Number(pct).toLocaleString('pt-BR', {maximumFractionDigits: 2});
   const nomeForma = forma => forma === 'pix' ? 'Pix' : 'Cartão';
   const parcelasTexto = n => (n || 1) > 1 ? `até ${n}x` : '1x';
   const retiradaTitulo = cidade => `Retirada grátis${cidade ? ' em ' + cidade : ''}`;
@@ -297,7 +296,7 @@
     return el('aside', {class: 'lj-resumo' + (E.passo === 3 ? '' : ' lj-resumo--etapa'), id: 'lj-resumo', 'aria-label': 'Resumo do pedido'},
       el('p', {class: 'eyebrow'}, 'Resumo'),
       el('dl', {}, el('dt', {}, `Peças (${n})`), el('dd', {}, brl(subtotal())),
-         ...(E.passo === 3 && desconto() > 0 ? [el('dt', {}, `Desconto no Pix (${pctTexto(CFG.desconto_pix)}%)`), el('dd', {}, '−' + brl(desconto()))] : []),
+         ...(E.passo === 3 && desconto() > 0 ? [el('dt', {}, 'Desconto no Pix'), el('dd', {}, '−' + brl(desconto()))] : []),
          el('dt', {}, retirada() ? 'Retirada' : op ? (op.rotulo || `Frete ${op.servico}`) : 'Frete'),
          el('dd', {}, retirada() ? 'Grátis' : op ? brl(op.preco) : 'na próxima etapa'),
          el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(total()))),

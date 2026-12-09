@@ -5,7 +5,7 @@
   const script = document.currentScript;
   const BASE = new URL('./', script.src);            // .../catalogo/loja/
   const K_CART = 'tati_carrinho_v1', K_TESTE = 'tati_loja_teste', K_PEDIDOS = 'tati_pedidos_v1';
-  const K_CHECK = 'tati_checkout_v1', K_IDEM = 'tati_idem_v1', K_CEP = 'tati_cep_v1';
+  const K_WHATS = 'tati_whats_v1', K_CHECK = 'tati_checkout_v1', K_IDEM = 'tati_idem_v1', K_CEP = 'tati_cep_v1';
   const MAX_ITEM = 10;
   const qs = new URLSearchParams(location.search);
 
@@ -14,7 +14,10 @@
   const descontoUnitario = (preco, pct) => Math.floor((preco * pct + 50) / 100);
   const nomeForma = forma => forma === 'pix' ? 'Pix' : 'Cartão';
   const parcelasTexto = n => (n || 1) > 1 ? `até ${n}x` : '1x';
-  const textoCombinar = cidade => `Retirada grátis${cidade ? ' em ' + cidade : ''}. Após o pagamento, combinamos o local e o horário pelo WhatsApp.`;
+  const retiradaTitulo = cidade => `Retirada grátis${cidade ? ' em ' + cidade : ''}`;
+  const retiradaFrase = 'Após o pagamento, combinamos o local e o horário pelo WhatsApp.';
+  const textoCombinar = cidade => `${retiradaTitulo(cidade)}. ${retiradaFrase}`;
+  const celularBR = t => /^[1-9][1-9]9\d{8}$/.test(String(t || '').replace(/\D/g, ''));   // DDD + 9 + 8 dígitos (WhatsApp)
   const rotuloContato = url => /instagram\.com/.test(url) ? 'Falar no Instagram' : /wa\.me|whatsapp\.com/.test(url) ? 'Falar no WhatsApp' : 'Falar com a Tati';
   function el(tag, attrs, ...filhos) {
     const n = document.createElement(tag);
@@ -101,11 +104,13 @@
       const preco = document.querySelector(`.preco[data-v="${CSS.escape(id)}"]`);
       if (preco && v.preco) {
         const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max);
+        const pix = v.preco - descontoUnitario(v.preco, pct);
         preco.setAttribute('aria-live', 'polite');
         preco.replaceChildren(...(pct > 0
           ? [el('span', {class: 'lj-preco-valor'}, brl(v.preco), ' ', el('span', {class: 'lj-preco-sufixo'}, `no cartão em ${parc}`)),
-             el('span', {class: 'lj-preco-cond lj-preco-pix'}, el('b', {}, `${brl(v.preco - descontoUnitario(v.preco, pct))} no Pix`), ' ',
-                el('span', {class: 'lj-off'}, `${pct.toLocaleString('pt-BR', {maximumFractionDigits: 1})}% off`))]
+             el('span', {class: 'lj-preco-pix'},
+                el('span', {}, brl(pix), ' ', el('span', {class: 'lj-preco-sufixo'}, 'no Pix')), ' ',
+                el('span', {class: 'lj-off'}, `Economize ${brl(v.preco - pix)}`))]
           : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)),
              el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]));
       }
@@ -401,7 +406,7 @@
             E.erros = {}; salvarRascunho(); render();
             document.querySelector(`input[name="entrega"][value="${id}"]`)?.focus({preventScroll: true});
           }}), el('span', {}, rotulo)))),
-      retirada() ? el('p', {class: 'ajuda'}, combinar() ? textoCombinar(CFG.retirada.cidade)
+      retirada() ? el('p', {class: 'ajuda'}, combinar() ? [retiradaTitulo(CFG.retirada.cidade), el('br'), retiradaFrase]
         : [CFG.retirada.local, CFG.retirada.horario ? ' · ' + CFG.retirada.horario : '']) : null) : null;
     const travar = () => E.travado.cidade ? {readonly: true} : {};
     const corpo = el('form', {class: 'lj-form', novalidate: true, onsubmit: ev => { ev.preventDefault(); revisar(); }},
@@ -427,8 +432,8 @@
         campo('nome', 'Nome completo', {autocomplete: 'name'}),
         campo('email', retirada() ? 'E-mail (opcional)' : 'E-mail', {type: 'email', autocomplete: 'email', inputmode: 'email'}, 'Para contato sobre o pedido.'),
         el('div', {class: 'lj-2'}, campo('cpf', 'CPF', {inputmode: 'numeric', autocomplete: 'off', maxlength: '14', placeholder: '000.000.000-00'}, retirada() ? 'Usado na identificação do pedido.' : 'Usado na nota e na etiqueta dos Correios.'),
-          campo('telefone', combinar() ? 'Celular (WhatsApp)' : 'Celular', {type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', maxlength: '15',
-                placeholder: '(00) 00000-0000'}, combinar() ? 'Usado para combinar a retirada.' : null))));
+          campo('telefone', combinar() ? 'WhatsApp (com DDD)' : 'Celular', {type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', maxlength: '15',
+                placeholder: '(00) 00000-0000'}, combinar() ? 'Para combinarmos a retirada.' : null))));
     const mascarar = (id, f) => { const i = corpo.querySelector('#lj-' + id); i.value = f(i.value);
       i.addEventListener('input', () => { i.value = f(i.value); E.cli[id] = i.value; salvarRascunho(); }); };
     mascarar('cpf', mascaraCpf);
@@ -472,7 +477,8 @@
     if (String(c.nome || '').trim().split(/\s+/).length < 2) e.nome = 'Informe nome e sobrenome';
     if ((!retirada() || c.email) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(c.email || '').trim())) e.email = 'E-mail incompleto';
     if (!cpfOk(c.cpf)) e.cpf = 'CPF inválido';
-    const tel = so(c.telefone); if (tel.length < 10 || tel.length > 11) e.telefone = 'Celular com DDD';
+    const tel = so(c.telefone);
+    if (combinar() ? !celularBR(tel) : (tel.length < 10 || tel.length > 11)) e.telefone = combinar() ? 'WhatsApp com DDD, ex.: (17) 99999-9999' : 'Celular com DDD';
     return e;
   }
 
@@ -523,8 +529,8 @@
       el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, 'Itens'),
         ...c.map(i => el('p', {}, `${i.quantidade}× ${i.titulo} · ${i.cor} · ${brl(i.preco * i.quantidade)}`))),
         el('button', {type: 'button', class: 'lj-link', onclick: () => irPara(1)}, 'Alterar')),
-      el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, retirada() ? 'Retirada grátis' : 'Entrega'),
-        ...(retirada() ? (combinar() ? [el('p', {}, textoCombinar(CFG.retirada.cidade))]
+      el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, retirada() ? (combinar() ? retiradaTitulo(CFG.retirada.cidade) : 'Retirada grátis') : 'Entrega'),
+        ...(retirada() ? (combinar() ? [el('p', {}, retiradaFrase), el('p', {}, `WhatsApp ${mascaraTel(E.cli.telefone)}`)]
           : [el('p', {}, CFG.retirada.local), CFG.retirada.horario ? el('p', {}, CFG.retirada.horario) : null]) : [
           el('p', {}, `${d.logradouro}, ${d.numero}${d.complemento ? ' · ' + d.complemento : ''}`),
           el('p', {}, `${d.bairro} · ${d.cidade}/${String(d.uf).toUpperCase()} · ${mascaraCep(d.cep)}`),
@@ -565,6 +571,7 @@
       const lista = ler(K_PEDIDOS, []).filter(p => p.codigo !== r.codigo).slice(-9);
       lista.push({codigo: r.codigo, url: r.url_pedido, em: new Date().toISOString()});
       gravar(K_PEDIDOS, lista);
+      if (retirada()) gravar(K_WHATS, {...ler(K_WHATS, {}, sessionStorage), [r.codigo]: so(E.cli.telefone)}, sessionStorage);
       apagar(K_IDEM, sessionStorage); apagar(K_CHECK, sessionStorage); salvarCarrinho([]);
       location.assign(r.checkout_url || r.url_pedido);
     } catch (e) {
@@ -662,6 +669,7 @@
         [titulo, frase] = TEXTOS[p.estado] || [p.rotulo, ''];
         if (p.estado === 'separado' || p.estado === 'etiqueta_pronta') frase = `Postagem em até ${dias((CFG && CFG.preparacao_dias) || 1)}.`;
         const combinado = p.entrega === 'retirada' && p.retirada_modo !== 'local';
+        const zap = (ler(K_WHATS, {}, sessionStorage) || {})[p.codigo] || '';
         if (p.estado === 'pronto_retirada') {
           if (combinado) {
             [titulo, frase] = ['Pronto para retirar', 'Suas peças estão prontas. A Tati vai chamar você no WhatsApp. Se preferir, fale primeiro:'];
@@ -675,7 +683,7 @@
         }
         if (p.estado === 'retirado') [titulo, frase] = ['Pedido retirado', 'Obrigado pela compra.'];
         if (p.estado === 'pago') {
-          if (p.entrega === 'retirada') frase = combinado ? 'Vamos separar suas peças e chamar você no WhatsApp para combinar a retirada.'
+          if (p.entrega === 'retirada') frase = combinado ? `${textoCombinar(p.retirada_cidade)}${zap ? ' WhatsApp ' + mascaraTel(zap) + '.' : ''}`
             : 'Vamos separar suas peças. Guarde o link para conferir quando estiverem prontas.';
           const link = `${location.origin}${location.pathname}?c=${encodeURIComponent(codigo)}&t=${encodeURIComponent(token)}`;
           acao = el('div', {class: 'lj-linha'},

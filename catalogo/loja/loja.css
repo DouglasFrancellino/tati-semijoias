@@ -126,14 +126,12 @@ body[data-loja] .cab{position:static}
 
 /* Bloco de preço da página da peça · UI/UX 09/12/2026. Entra no fim de loja.css e substitui as regras antigas de .lj-preco-pix, .lj-preco-cartao e .lj-off. */
 :root{--preco:clamp(1.375rem,1.2rem + .6vw,1.75rem);--ouro-texto:#8a6a2b}
-.preco{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:.375rem;font-weight:400;font-size:var(--preco);line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums lining-nums}
+.preco{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;font-weight:400;font-size:var(--preco);line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums lining-nums}
 .lj-preco-valor{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .625rem;font-weight:400}
 .lj-preco-sufixo{font-size:var(--sm);font-weight:400;color:var(--preto)}
-.lj-off{align-self:center;display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .5rem;border:1px solid currentColor;color:var(--ouro-texto);font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase}
+.lj-preco-pix{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .75rem;font-size:var(--base);font-weight:500;line-height:1.3;color:var(--preto)}
+.lj-off{display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .5rem;border:1px solid currentColor;color:var(--ouro-texto);font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .lj-preco-cond{font-size:var(--sm);font-weight:400;line-height:1.4;color:var(--grafite)}
 .lj-seguro{margin:0;font-size:var(--xs);color:var(--grafite);letter-spacing:.02em}
 /* celular: o rótulo do botão cabe numa linha ao lado da quantidade */
 @media (max-width:30rem){.lj-linha .comprar{padding:0 .75rem;letter-spacing:.08em;white-space:nowrap}.lj-linha .lj-qtd button{min-width:40px}.lj-linha .lj-qtd output{min-width:1.75rem}}
-/* decisão do Douglas 09/12: o cartão é o preço principal e o Pix aparece como economia (só com desconto_pix > 0) */
-.lj-preco-pix{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;color:var(--preto)}
-.lj-preco-pix b{font-weight:500;font-size:1rem;line-height:1.3}

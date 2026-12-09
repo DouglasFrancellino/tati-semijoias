@@ -117,9 +117,12 @@ body[data-loja] .cab{position:static}
 .lj-preco-cartao { display:block; margin-top:.25rem; font-size:var(--sm, .875rem); font-weight:400; color:var(--grafite); }
 .lj-pagamentos { margin:1.25rem 0; padding:0; border:0; min-inline-size:0; display:grid; gap:.5rem; }
 .lj-pagamentos legend { padding:0; margin-bottom:.75rem; font-weight:500; }
-.lj-pagamento { display:grid; grid-template-columns:auto 1fr auto; gap:.75rem; align-items:center;
+.lj-pagamento { display:grid; grid-template-columns:auto 1fr; gap:.75rem; align-items:center;
   min-height:var(--alvo, 44px); padding:.65rem .875rem; border:1px solid var(--linha); cursor:pointer; }
 .lj-pagamento:has(input:checked) { border-color:var(--preto); }
 .lj-pagamento input { accent-color:var(--preto); }
-.lj-pagamento small { display:block; color:var(--grafite); }
+.lj-pagamento small { color:var(--grafite); font-size:var(--sm, .875rem); }
+.lj-pagamento b { font-weight:500; }
+.lj-off { font-size:var(--xs, .75rem); font-weight:400; color:var(--grafite); letter-spacing:.02em; }
+@media (max-width:30rem){ fieldset .chips { flex-direction:column; align-items:stretch; } fieldset .chips .chip { width:100%; } }
 .lj-pagamento strong { white-space:nowrap; font-weight:500; }

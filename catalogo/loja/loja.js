@@ -13,6 +13,8 @@
   const brl = c => (Number(c || 0) / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
   const descontoUnitario = (preco, pct) => Math.floor((preco * pct + 50) / 100);
   const nomeForma = forma => forma === 'pix' ? 'Pix' : 'Cartão';
+  const parcelasTexto = n => (n || 1) > 1 ? `até ${n}x` : '1x';
+  const textoCombinar = cidade => `A Tati chama você no WhatsApp para combinar local e horário da retirada${cidade ? ', em ' + cidade : ''}.`;
   function el(tag, attrs, ...filhos) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -97,9 +99,13 @@
       const estava = !!estoque && !estoque.hasAttribute('data-esgotado');
       const preco = document.querySelector(`.preco[data-v="${CSS.escape(id)}"]`);
       if (preco && v.preco) {
-        const pix = v.preco - descontoUnitario(v.preco, info.desconto_pix || 0);
-        preco.replaceChildren(el('strong', {class: 'lj-preco-pix'}, brl(pix), ' no Pix'),
-          el('span', {class: 'lj-preco-cartao'}, brl(v.preco), ' no cartão'));
+        const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max);
+        preco.setAttribute('aria-live', 'polite');
+        preco.replaceChildren(...(pct > 0
+          ? [el('strong', {class: 'lj-preco-pix'}, brl(v.preco - descontoUnitario(v.preco, pct)), ' no Pix ',
+                el('small', {class: 'lj-off'}, `${pct}% off`)),
+             el('span', {class: 'lj-preco-cartao'}, `${brl(v.preco)} no cartão (${parc})`)]
+          : [el('strong', {class: 'lj-preco-pix'}, brl(v.preco), ` no Pix ou cartão (${parc})`)]));
       }
       [...acoes.children].forEach(c => { c.hidden = true; });
       acoes.append(blocoCompra(sku, id, v, titulo.trim(), estava, estoque));
@@ -176,7 +182,7 @@
         nota.hidden = false;
       } catch (e) {
         if (e.rede || e.status === 409) {
-          msg.replaceChildren(CFG.retirada_ativa ? 'Entrega indisponível. Você pode retirar na loja. '
+          msg.replaceChildren(CFG.retirada_ativa ? 'Entrega indisponível. Você pode escolher a retirada grátis. '
             : 'Não conseguimos calcular o frete agora. Tente de novo ou siga para o carrinho. ',
             el('button', {type: 'button', class: 'lj-link', onclick: () => calcular()}, 'Tentar de novo'));
         } else msg.textContent = e.erro;
@@ -189,7 +195,7 @@
   }
 
   // ---------- carrinho ----------
-  const E = {passo: 1, cotacao: null, servico: '', forma: 'pix', cli: {}, end: {}, aceite: false, erro: '', aviso: '', esgotados: new Set(),
+  const E = {passo: 1, cotacao: null, servico: '', forma: '', cli: {}, end: {}, aceite: false, erro: '', aviso: '', esgotados: new Set(),
              removido: null, enviando: false, erros: {}, travado: {cidade: true}};
 
   function pausada(main) {
@@ -207,6 +213,7 @@
     E.esgotados = new Set(); E.erros = {}; E.travado = {cidade: true};
     if (E.passo > 1 && !carrinho().length) E.passo = 1;
     await conferirDisponibilidade();
+    if (!['pix', 'cartao'].includes(E.forma)) E.forma = CFG.desconto_pix > 0 ? 'pix' : '';
     if (E.passo >= 2 && E.end.cep && !retirada()) await cotar(E.end.cep, true);
     render();
     document.addEventListener('focusin', ev => { if (ev.target.matches('input:not([type=radio]):not([type=checkbox])')) document.body.setAttribute('data-teclado', ''); });
@@ -243,7 +250,8 @@
   const disponiveis = () => carrinho().filter(i => !E.esgotados.has(i.variacao));
   const subtotal = () => disponiveis().reduce((s, i) => s + i.preco * i.quantidade, 0);
   const retirada = () => CFG.retirada && E.servico === 'RETIRADA';
-  const opcaoFrete = () => retirada() ? {servico: 'RETIRADA', rotulo: 'Retirada na loja', preco: 0}
+  const combinar = () => retirada() && CFG.retirada.modo !== 'local';
+  const opcaoFrete = () => retirada() ? {servico: 'RETIRADA', rotulo: 'Retirada', preco: 0}
     : E.cotacao?.opcoes.find(o => o.servico === E.servico);
   const desconto = (forma = E.forma) => forma === 'pix' ? disponiveis().reduce(
     (s, i) => s + descontoUnitario(i.preco, CFG.desconto_pix || 0) * i.quantidade, 0) : 0;
@@ -260,7 +268,7 @@
     } catch (e) {
       E.cotacao = null;
       if (!silencioso) E.erros.cep = CFG.retirada && (e.rede || e.status === 409)
-        ? 'Entrega indisponível para este CEP. Você pode retirar na loja.' : e.erro;
+        ? 'Entrega indisponível para este CEP. Você pode escolher a retirada grátis.' : e.erro;
     }
     salvarRascunho();
   }
@@ -278,11 +286,13 @@
     return el('aside', {class: 'lj-resumo' + (E.passo === 3 ? '' : ' lj-resumo--etapa'), id: 'lj-resumo', 'aria-label': 'Resumo do pedido'},
       el('p', {class: 'eyebrow'}, 'Resumo'),
       el('dl', {}, el('dt', {}, `Peças (${n})`), el('dd', {}, brl(subtotal())),
-         ...(E.passo === 3 && desconto() > 0 ? [el('dt', {}, 'Desconto no Pix'), el('dd', {}, '−' + brl(desconto()))] : []),
-         el('dt', {}, retirada() ? 'Retirada na loja' : op ? (op.rotulo || `Frete ${op.servico}`) : 'Frete'),
+         ...(E.passo === 3 && desconto() > 0 ? [el('dt', {}, `Desconto no Pix (${CFG.desconto_pix}%)`), el('dd', {}, '−' + brl(desconto()))] : []),
+         el('dt', {}, retirada() ? 'Retirada' : op ? (op.rotulo || `Frete ${op.servico}`) : 'Frete'),
          el('dd', {}, retirada() ? 'Grátis' : op ? brl(op.preco) : 'na próxima etapa'),
          el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(total()))),
-      op && !retirada() ? el('p', {class: 'ajuda'}, `Chega em até ${dias(op.prazo_dias)} depois do pagamento.`) : null,
+      retirada() ? el('p', {class: 'ajuda'}, `Pronto para retirar em até ${dias(CFG.preparacao_dias || 1)} após o pagamento.`)
+        : op ? el('p', {class: 'ajuda'}, `Chega em até ${dias(op.prazo_dias)} depois do pagamento.`) : null,
+      E.passo === 3 && desconto() > 0 ? el('p', {class: 'ajuda'}, 'O desconto do Pix vale só para as peças, não para o frete.') : null,
       ...(extra || []),
       acao ? el('div', {class: 'lj-acao-principal'}, acao()) : null);
   }
@@ -292,7 +302,7 @@
     return el('div', {class: 'lj-barra'},
       el('button', {type: 'button', class: 'lj-total-btn', 'aria-controls': 'lj-resumo',
                     onclick: () => { const r = document.getElementById('lj-resumo'); r.classList.toggle('lj-resumo--etapa'); r.scrollIntoView({behavior: 'smooth'}); }},
-         E.passo === 3 ? (E.forma === 'pix' ? 'Total no Pix ' : 'Total no cartão ') : 'Total ', el('b', {}, brl(total())), ' ▴'),
+         'Total ', el('b', {}, brl(total())), E.passo === 3 && E.forma ? ' · ' + nomeForma(E.forma) : '', ' ▴'),
       el('button', {type: 'button', class: classe || 'comprar', 'aria-disabled': classe && classe.includes('lj-pagar') ? String(!E.aceite) : null,
                     disabled: desativado || null, onclick: fazer}, rotulo));
   }
@@ -381,14 +391,15 @@
                      onchange: () => { E.servico = o.servico; salvarRascunho(); render(); }}),
         el('span', {}, el('b', {}, o.rotulo || o.servico), ` · ${brl(o.preco)} · até ${dias(o.prazo_dias)}`)))) : null;
     const preferencia = CFG.retirada ? el('fieldset', {}, el('legend', {}, 'Como receber'),
-      el('div', {class: 'chips'}, [['envio', 'Receber por frete'], ['RETIRADA', 'Retirar na loja · grátis']].map(([id, rotulo]) =>
+      el('div', {class: 'chips'}, [['envio', 'Entrega pelos Correios'], ['RETIRADA', 'Retirar pessoalmente · grátis']].map(([id, rotulo]) =>
         el('label', {class: 'chip'}, el('input', {type: 'radio', name: 'entrega', value: id,
           checked: (retirada() ? id === 'RETIRADA' : id === 'envio') || null, onchange: () => {
             E.servico = id === 'RETIRADA' ? id : E.cotacao?.opcoes[0]?.servico || '';
             E.erros = {}; salvarRascunho(); render();
             document.querySelector(`input[name="entrega"][value="${id}"]`)?.focus({preventScroll: true});
           }}), el('span', {}, rotulo)))),
-      retirada() ? el('p', {}, CFG.retirada.local, CFG.retirada.horario ? ' · ' + CFG.retirada.horario : '') : null) : null;
+      retirada() ? el('p', {class: 'ajuda'}, combinar() ? textoCombinar(CFG.retirada.cidade)
+        : [CFG.retirada.local, CFG.retirada.horario ? ' · ' + CFG.retirada.horario : '']) : null) : null;
     const travar = () => E.travado.cidade ? {readonly: true} : {};
     const corpo = el('form', {class: 'lj-form', novalidate: true, onsubmit: ev => { ev.preventDefault(); revisar(); }},
       el('h1', {class: 'lj-titulo'}, 'Entrega'),
@@ -413,7 +424,8 @@
         campo('nome', 'Nome completo', {autocomplete: 'name'}),
         campo('email', retirada() ? 'E-mail (opcional)' : 'E-mail', {type: 'email', autocomplete: 'email', inputmode: 'email'}, 'Para contato sobre o pedido.'),
         el('div', {class: 'lj-2'}, campo('cpf', 'CPF', {inputmode: 'numeric', autocomplete: 'off', maxlength: '14', placeholder: '000.000.000-00'}, retirada() ? 'Usado na identificação do pedido.' : 'Usado na nota e na etiqueta dos Correios.'),
-          campo('telefone', 'Celular', {type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', maxlength: '15', placeholder: '(00) 00000-0000'}))));
+          campo('telefone', combinar() ? 'Celular (WhatsApp)' : 'Celular', {type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', maxlength: '15',
+                placeholder: '(00) 00000-0000'}, combinar() ? 'Usado para combinar a retirada.' : null))));
     const mascarar = (id, f) => { const i = corpo.querySelector('#lj-' + id); i.value = f(i.value);
       i.addEventListener('input', () => { i.value = f(i.value); E.cli[id] = i.value; salvarRascunho(); }); };
     mascarar('cpf', mascaraCpf);
@@ -490,8 +502,7 @@
     const pagamento = el('fieldset', {class: 'lj-pagamentos'}, el('legend', {}, 'Pagamento'),
       ...['pix', 'cartao'].map(forma => {
         const id = 'lj-forma-' + forma;
-        const subtitulo = forma === 'pix' && desconto('pix') ? `${CFG.desconto_pix}% nas peças`
-          : forma === 'cartao' && CFG.parcelas_max > 1 ? `Até ${CFG.parcelas_max}x` : '';
+        const economia = forma === 'pix' ? desconto('pix') : 0;
         return el('label', {class: 'lj-pagamento', for: id},
           el('input', {type: 'radio', name: 'forma', id, value: forma, checked: E.forma === forma || null,
             disabled: E.enviando || null, onchange: () => {
@@ -500,8 +511,9 @@
               render();
               document.getElementById(id)?.focus({preventScroll: true});
             }}),
-          el('span', {}, nomeForma(forma), subtitulo ? el('small', {}, subtitulo) : null),
-          el('strong', {}, brl(total(forma))));
+          forma === 'pix'
+            ? el('span', {}, el('b', {}, 'Pix'), ` · ${brl(total('pix'))}`, economia ? el('small', {}, ` · economize ${brl(economia)}`) : null)
+            : el('span', {}, el('b', {}, 'Cartão de crédito ou débito'), ` · ${brl(total('cartao'))} em ${parcelasTexto(CFG.parcelas_max)}`));
       }));
     const corpo = el('div', {},
       el('h1', {class: 'lj-titulo'}, 'Revisão'),
@@ -509,7 +521,8 @@
         ...c.map(i => el('p', {}, `${i.quantidade}× ${i.titulo} · ${i.cor} · ${brl(i.preco * i.quantidade)}`))),
         el('button', {type: 'button', class: 'lj-link', onclick: () => irPara(1)}, 'Alterar')),
       el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, retirada() ? 'Retirada grátis' : 'Entrega'),
-        ...(retirada() ? [el('p', {}, CFG.retirada.local), el('p', {}, CFG.retirada.horario)] : [
+        ...(retirada() ? (combinar() ? [el('p', {}, textoCombinar(CFG.retirada.cidade))]
+          : [el('p', {}, CFG.retirada.local), CFG.retirada.horario ? el('p', {}, CFG.retirada.horario) : null]) : [
           el('p', {}, `${d.logradouro}, ${d.numero}${d.complemento ? ' · ' + d.complemento : ''}`),
           el('p', {}, `${d.bairro} · ${d.cidade}/${String(d.uf).toUpperCase()} · ${mascaraCep(d.cep)}`),
           el('p', {}, `${op.rotulo || op.servico} · ${brl(op.preco)} · até ${dias(op.prazo_dias)}`)]),
@@ -518,13 +531,18 @@
       pagamento,
       politica('lj-pol-trocas', 'Política de trocas e arrependimento', CFG.politica_trocas),
       politica('lj-pol-priv', 'Política de privacidade', CFG.politica_privacidade));
-    const rotulo = E.forma === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão';
+    const rotulo = E.forma === 'pix' ? `Pagar ${brl(total())} com Pix` : E.forma === 'cartao' ? `Pagar ${brl(total())} no cartão` : 'Escolha como pagar';
     return [corpo, E.enviando ? 'Abrindo pagamento…' : rotulo, pagar, E.enviando,
-            [blocoAceite, el('p', {class: 'ajuda'}, 'Pagamento no Mercado Pago.')]];
+            [blocoAceite, el('p', {class: 'ajuda'}, 'Você conclui o pagamento no Mercado Pago.')]];
   }
 
   async function pagar() {
     if (E.enviando) return;
+    if (!E.forma) {
+      E.erro = 'Escolha Pix ou cartão para continuar.'; render();
+      document.querySelector('input[name="forma"]')?.focus();
+      return;
+    }
     if (!E.aceite) {
       const m = document.getElementById('lj-aceite-m'); if (m) m.textContent = 'Marque o aceite para continuar.';
       const a = document.getElementById('lj-aceite'); if (a) { a.scrollIntoView({behavior: 'smooth', block: 'center'}); a.focus({preventScroll: true}); }
@@ -613,7 +631,8 @@
       };
       if (p.estado === 'aguardando_pagamento') {
         if (p.financeiro === 'recusado' || /rejected|null|failure/.test(retorno)) {
-          [titulo, frase] = ['Seu pagamento não foi aprovado', 'Nenhum valor foi cobrado. Tente outro cartão ou pague com Pix.'];
+          [titulo, frase] = ['Seu pagamento não foi aprovado', p.forma === 'cartao' ? 'Nenhum valor foi cobrado. Tente de novo com outro cartão.'
+            : 'Nenhum valor foi cobrado. Tente de novo.'];
           acao = el('button', {type: 'button', class: 'comprar', onclick: ev => pagarDeNovo(ev.currentTarget)}, 'Tentar de novo');
         } else if (pix && /pending|in_process/.test(retorno)) {
           [titulo, frase] = ['Aguardando o Pix', 'Assim que o pagamento cair, confirmamos aqui. Não pague de novo.'];
@@ -639,10 +658,22 @@
       } else {
         [titulo, frase] = TEXTOS[p.estado] || [p.rotulo, ''];
         if (p.estado === 'separado' || p.estado === 'etiqueta_pronta') frase = `Postagem em até ${dias((CFG && CFG.preparacao_dias) || 1)}.`;
-        if (p.estado === 'pronto_retirada') [titulo, frase] = ['Pronto para retirar', `${p.retirada_local} ${p.retirada_horario}`.trim()];
+        const combinado = p.entrega === 'retirada' && p.retirada_modo !== 'local';
+        if (p.estado === 'pronto_retirada') {
+          if (combinado) {
+            [titulo, frase] = ['Pronto para retirar', 'Suas peças estão prontas. A Tati vai chamar você no WhatsApp. Se preferir, fale primeiro:'];
+            const contato = (CFG && CFG.atendimento) || '';
+            if (contato) acao = el('a', {class: 'comprar comprar--sec', href: contato, rel: 'noopener', target: '_blank'},
+              /instagram\.com/.test(contato) ? 'Falar no Instagram' : 'Falar com a Tati');
+          } else {
+            [titulo, frase] = ['Pronto para retirar',
+              `Retire em ${p.retirada_local}${p.retirada_horario ? ' · ' + p.retirada_horario : ''}. Leve um documento com foto e o número do pedido.`];
+          }
+        }
         if (p.estado === 'retirado') [titulo, frase] = ['Pedido retirado', 'Obrigado pela compra.'];
         if (p.estado === 'pago') {
-          if (p.entrega === 'retirada') frase = 'Vamos separar suas peças. Guarde o link para conferir quando estiverem prontas.';
+          if (p.entrega === 'retirada') frase = combinado ? 'Vamos separar suas peças e chamar você no WhatsApp para combinar a retirada.'
+            : 'Vamos separar suas peças. Guarde o link para conferir quando estiverem prontas.';
           const link = `${location.origin}${location.pathname}?c=${encodeURIComponent(codigo)}&t=${encodeURIComponent(token)}`;
           acao = el('div', {class: 'lj-linha'},
             el('button', {type: 'button', class: 'comprar', onclick: async ev => {
@@ -669,9 +700,11 @@
         el('div', {class: 'lj-resumo'}, el('p', {class: 'eyebrow'}, 'Resumo'),
           el('dl', {}, ...p.itens.flatMap(i => [el('dt', {}, `${i.quantidade}× ${i.titulo} · ${i.cor}`), el('dd', {}, brl(i.preco * i.quantidade))]),
             ...(p.desconto ? [el('dt', {}, 'Desconto no Pix'), el('dd', {}, '−' + brl(p.desconto))] : []),
-            el('dt', {}, recolher ? 'Retirada na loja' : `Frete ${p.servico_rotulo || p.servico}`), el('dd', {}, recolher ? 'Grátis' : brl(p.frete)),
+            el('dt', {}, recolher ? 'Retirada' : `Frete ${p.servico_rotulo || p.servico}`), el('dd', {}, recolher ? 'Grátis' : brl(p.frete)),
             el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(p.total))),
-          el('p', {class: 'ajuda'}, recolher ? `${p.retirada_local} ${p.retirada_horario}`.trim()
+          p.pago_em && p.forma ? el('p', {class: 'ajuda'}, `Pago com ${nomeForma(p.forma)}`) : null,
+          el('p', {class: 'ajuda'}, recolher ? (p.retirada_modo !== 'local' ? 'Retirada combinada pelo WhatsApp.'
+              : `${p.retirada_local}${p.retirada_horario ? ' · ' + p.retirada_horario : ''}`)
             : `Entrega em ${p.cidade} · até ${dias(p.prazo_dias)} depois do pagamento.`))));
       return intervalo;
     }

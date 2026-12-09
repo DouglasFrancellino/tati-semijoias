@@ -1,11 +1,12 @@
 {
  "modo": "teste",
- "api": "https://outputs-salon-eddie-blind.trycloudflare.com",
+ "api": "https://indianapolis-solar-creative-subscribers.trycloudflare.com",
  "preparacao_dias": 1,
  "politica_trocas": "",
  "politica_privacidade": "",
  "desconto_pix": 0,
  "parcelas_max": 1,
+ "retirada_ativa": false,
  "atendimento": "https://instagram.com/tatisemijoiasrp",
  "mercadopago": true
 }

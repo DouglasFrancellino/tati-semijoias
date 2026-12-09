@@ -6,7 +6,7 @@
  "politica_privacidade": "",
  "desconto_pix": 0,
  "parcelas_max": 1,
- "retirada_ativa": false,
+ "retirada_ativa": true,
  "atendimento": "https://instagram.com/tatisemijoiasrp",
  "mercadopago": true
 }

@@ -135,3 +135,6 @@ body[data-loja] .cab{position:static}
 .lj-seguro{margin:0;font-size:var(--xs);color:var(--grafite);letter-spacing:.02em}
 /* celular: o rótulo do botão cabe numa linha ao lado da quantidade */
 @media (max-width:30rem){.lj-linha .comprar{padding:0 .75rem;letter-spacing:.08em;white-space:nowrap}.lj-linha .lj-qtd button{min-width:40px}.lj-linha .lj-qtd output{min-width:1.75rem}}
+/* barra fixa do celular: rótulo curto (QA UI/UX 09/12) */
+.lj-rot-curto{display:none}
+@media (max-width:30rem){.lj-rot-longo{display:none}.lj-rot-curto{display:inline}.lj-barra .comprar{letter-spacing:.08em;white-space:nowrap}}

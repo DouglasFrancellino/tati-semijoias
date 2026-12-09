@@ -1,5 +1,5 @@
 {
- "assinatura": "74d79b3e4bb2cbc2",
+ "assinatura": "d05330b4393ece44",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -78,6 +78,25 @@
    "foto2": "fotos/BRI-000067-76874f7aed.webp"
   },
   {
+   "sku": "COL-000022",
+   "nome": "Colar Veneziano Dourado com Pingente de Coração Vazado Cravejado",
+   "tipo": "Colar",
+   "preco": "R$ 125,00",
+   "foto": "fotos/COL-000022-aeec5925d9.webp",
+   "pagina": "p/COL-000022/",
+   "cores": [
+    {
+     "nome": "Dourado",
+     "swatch": "dourado",
+     "id": "COL-000022",
+     "foto": "fotos/COL-000022-aeec5925d9.webp",
+     "preco": "R$ 125,00",
+     "esgotada": false
+    }
+   ],
+   "foto2": "fotos/COL-000022-00fe0f47a1.webp"
+  },
+  {
    "sku": "PUL-000001",
    "nome": "Pulseira Olho Grego",
    "tipo": "Pulseira",
@@ -97,5 +116,5 @@
    "foto2": "fotos/PUL-000001-b94bd67143.webp"
   }
  ],
- "atualizado_em": "2026-12-09T15:15-03:00"
+ "atualizado_em": "2026-12-09T16:41-03:00"
 }

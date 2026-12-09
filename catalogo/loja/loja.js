@@ -14,7 +14,8 @@
   const descontoUnitario = (preco, pct) => Math.floor((preco * pct + 50) / 100);
   const nomeForma = forma => forma === 'pix' ? 'Pix' : 'Cartão';
   const parcelasTexto = n => (n || 1) > 1 ? `até ${n}x` : '1x';
-  const textoCombinar = cidade => `A Tati chama você no WhatsApp para combinar local e horário da retirada${cidade ? ', em ' + cidade : ''}.`;
+  const textoCombinar = cidade => `Retirada grátis${cidade ? ' em ' + cidade : ''}. Após o pagamento, combinamos o local e o horário pelo WhatsApp.`;
+  const rotuloContato = url => /instagram\.com/.test(url) ? 'Falar no Instagram' : /wa\.me|whatsapp\.com/.test(url) ? 'Falar no WhatsApp' : 'Falar com a Tati';
   function el(tag, attrs, ...filhos) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -102,10 +103,11 @@
         const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max);
         preco.setAttribute('aria-live', 'polite');
         preco.replaceChildren(...(pct > 0
-          ? [el('strong', {class: 'lj-preco-pix'}, brl(v.preco - descontoUnitario(v.preco, pct)), ' no Pix ',
-                el('small', {class: 'lj-off'}, `${pct}% off`)),
-             el('span', {class: 'lj-preco-cartao'}, `${brl(v.preco)} no cartão (${parc})`)]
-          : [el('strong', {class: 'lj-preco-pix'}, brl(v.preco), ` no Pix ou cartão (${parc})`)]));
+          ? [el('span', {class: 'lj-preco-valor'}, brl(v.preco), ' ', el('span', {class: 'lj-preco-sufixo'}, `no cartão em ${parc}`)),
+             el('span', {class: 'lj-preco-cond lj-preco-pix'}, el('b', {}, `${brl(v.preco - descontoUnitario(v.preco, pct))} no Pix`), ' ',
+                el('span', {class: 'lj-off'}, `${pct.toLocaleString('pt-BR', {maximumFractionDigits: 1})}% off`))]
+          : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)),
+             el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]));
       }
       [...acoes.children].forEach(c => { c.hidden = true; });
       acoes.append(blocoCompra(sku, id, v, titulo.trim(), estava, estoque));
@@ -156,6 +158,7 @@
     atualizar();
     return el('div', {class: 'lj-compra'},
       el('div', {class: 'lj-linha'}, el('div', {class: 'lj-qtd', role: 'group', 'aria-label': 'Quantidade'}, menos, saida, mais), add),
+      el('p', {class: 'lj-seguro'}, 'Pagamento seguro pelo Mercado Pago'),
       status, blocoFrete(() => [{peca: sku, variacao: id, quantidade: qtd + noCarrinho()}]));
   }
 
@@ -664,7 +667,7 @@
             [titulo, frase] = ['Pronto para retirar', 'Suas peças estão prontas. A Tati vai chamar você no WhatsApp. Se preferir, fale primeiro:'];
             const contato = (CFG && CFG.atendimento) || '';
             if (contato) acao = el('a', {class: 'comprar comprar--sec', href: contato, rel: 'noopener', target: '_blank'},
-              /instagram\.com/.test(contato) ? 'Falar no Instagram' : 'Falar com a Tati');
+              rotuloContato(contato));
           } else {
             [titulo, frase] = ['Pronto para retirar',
               `Retire em ${p.retirada_local}${p.retirada_horario ? ' · ' + p.retirada_horario : ''}. Leve um documento com foto e o número do pedido.`];
@@ -678,7 +681,9 @@
           acao = el('div', {class: 'lj-linha'},
             el('button', {type: 'button', class: 'comprar', onclick: async ev => {
               try { await navigator.clipboard.writeText(link); ev.currentTarget.textContent = 'Link copiado'; } catch { /* */ } }}, 'Copiar link do pedido'),
-            el('a', {class: 'comprar comprar--sec', href: catalogo}, 'Continuar comprando'));
+            combinado && CFG && CFG.atendimento
+              ? el('a', {class: 'comprar comprar--sec', href: CFG.atendimento, rel: 'noopener', target: '_blank'}, rotuloContato(CFG.atendimento))
+              : el('a', {class: 'comprar comprar--sec', href: catalogo}, 'Continuar comprando'));
         }
         if (p.estado === 'entregue') acao = el('a', {class: 'comprar comprar--sec', href: (CFG && CFG.atendimento) || catalogo, rel: 'noopener'}, 'Como trocar');
       }

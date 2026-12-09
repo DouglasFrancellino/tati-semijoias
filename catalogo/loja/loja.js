@@ -509,7 +509,7 @@
     const blocoAceite = el('div', {class: 'lj-aceite-bloco'},
       el('label', {class: 'lj-aceite', for: 'lj-aceite'}, aceite,
         el('span', {}, 'Li e aceito a ', el('a', {href: '#lj-pol-trocas', onclick: abrirPolitica('lj-pol-trocas')}, 'política de trocas'),
-          ' e o direito de arrependimento em até 7 dias, e a ', el('a', {href: '#lj-pol-priv', onclick: abrirPolitica('lj-pol-priv')}, 'política de privacidade'), '.')),
+          ' e a ', el('a', {href: '#lj-pol-priv', onclick: abrirPolitica('lj-pol-priv')}, 'política de privacidade'), '.')),
       el('p', {class: 'lj-msg', id: 'lj-aceite-m', role: 'alert'}));
     const pagamento = el('fieldset', {class: 'lj-pagamentos'}, el('legend', {}, 'Pagamento'),
       ...['pix', 'cartao'].map(forma => {
@@ -541,7 +541,7 @@
         el('p', {}, E.cli.nome, E.cli.email ? ' · ' + E.cli.email : '')),
         el('button', {type: 'button', class: 'lj-link', onclick: () => irPara(2)}, 'Alterar')),
       pagamento,
-      politica('lj-pol-trocas', 'Política de trocas e arrependimento', CFG.politica_trocas),
+      politica('lj-pol-trocas', 'Política de trocas', CFG.politica_trocas),
       politica('lj-pol-priv', 'Política de privacidade', CFG.politica_privacidade));
     const rotulo = E.forma === 'pix' ? `Pagar ${brl(total())} com Pix` : E.forma === 'cartao' ? `Pagar ${brl(total())} no cartão` : 'Escolha como pagar';
     return [corpo, E.enviando ? 'Abrindo pagamento…' : rotulo, pagar, E.enviando,
@@ -595,7 +595,7 @@
     pago: ['Pagamento confirmado', 'Recebemos seu pedido. Vamos separar suas peças. Guarde este link: é por ele que você acompanha a separação e o rastreio.'],
     separado: ['Estamos separando suas peças', null], etiqueta_pronta: ['Estamos separando suas peças', null],
     postado: ['Seu pedido foi postado', 'Acompanhe pelo código de rastreio dos Correios.'],
-    entregue: ['Pedido entregue', 'Esperamos que você ame. Trocas em até 7 dias.'],
+    entregue: ['Pedido entregue', 'Esperamos que você ame.'],
     excecao: ['Estamos conferindo seu pedido', 'Está tudo registrado. Se precisarmos de algo, falamos com você pelo e-mail do pedido.'],
   };
 

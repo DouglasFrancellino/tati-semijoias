@@ -1,5 +1,5 @@
 {
- "assinatura": "40aced33024efdea",
+ "assinatura": "bdfb9f0ed978c4d9",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -22,7 +22,7 @@
      "swatch": "prateado",
      "id": "BRI-000013-prateado",
      "foto": "fotos/BRI-000013-ecda9f8bdd.webp",
-     "preco": "R$ 46,90",
+     "preco": "R$ 51,86",
      "esgotada": false
     }
    ],
@@ -50,7 +50,7 @@
      "swatch": "prateado",
      "id": "BRI-000066-prateado",
      "foto": "fotos/BRI-000066-37119f66bf.webp",
-     "preco": "R$ 52,90",
+     "preco": "R$ 58,49",
      "esgotada": false,
      "par": 0.6400725294650952
     }
@@ -116,5 +116,5 @@
    "foto2": "fotos/PUL-000001-b94bd67143.webp"
   }
  ],
- "atualizado_em": "2026-12-10T10:21-03:00"
+ "atualizado_em": "2026-12-10T10:22-03:00"
 }

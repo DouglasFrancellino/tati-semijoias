@@ -1,11 +1,11 @@
 {
- "assinatura": "f3e23aa54ed40131",
+ "assinatura": "40aced33024efdea",
  "pecas": [
   {
    "sku": "BRI-000013",
    "nome": "Brinco Coração Cravejado Dourado Feminino Tarraxa Borboleta",
    "tipo": "Brinco",
-   "preco": "R$ 46,90",
+   "preco": "R$ 51,86",
    "foto": "fotos/BRI-000013-0547b4bd78.webp",
    "pagina": "p/BRI-000013/",
    "cores": [
@@ -14,7 +14,7 @@
      "swatch": "dourado",
      "id": "BRI-000013-dourado",
      "foto": "fotos/BRI-000013-0547b4bd78.webp",
-     "preco": "R$ 46,90",
+     "preco": "R$ 51,86",
      "esgotada": false
     },
     {
@@ -32,7 +32,7 @@
    "sku": "BRI-000066",
    "nome": "Brinco Argola Coração Cravejada Zircônia",
    "tipo": "Brinco",
-   "preco": "R$ 52,90",
+   "preco": "R$ 58,49",
    "foto": "fotos/BRI-000066-5442f427e6.webp",
    "pagina": "p/BRI-000066/",
    "cores": [
@@ -41,7 +41,7 @@
      "swatch": "dourado",
      "id": "BRI-000066-dourado",
      "foto": "fotos/BRI-000066-5442f427e6.webp",
-     "preco": "R$ 52,90",
+     "preco": "R$ 58,49",
      "esgotada": false,
      "par": 0.6911764705882353
     },
@@ -61,7 +61,7 @@
    "sku": "BRI-000067",
    "nome": "Brinco Argola Prateada Cravejada com Pingente Nossa Senhora Aparecida",
    "tipo": "Brinco",
-   "preco": "R$ 59,90",
+   "preco": "R$ 66,23",
    "foto": "fotos/BRI-000067-415c69493e.webp",
    "pagina": "p/BRI-000067/",
    "cores": [
@@ -70,7 +70,7 @@
      "swatch": "prateado",
      "id": "BRI-000067",
      "foto": "fotos/BRI-000067-415c69493e.webp",
-     "preco": "R$ 59,90",
+     "preco": "R$ 66,23",
      "esgotada": false,
      "par": 0.6928909952606636
     }
@@ -81,7 +81,7 @@
    "sku": "COL-000022",
    "nome": "Colar Veneziano Dourado com Pingente de Coração Vazado Cravejado",
    "tipo": "Colar",
-   "preco": "R$ 125,00",
+   "preco": "R$ 138,22",
    "foto": "fotos/COL-000022-aeec5925d9.webp",
    "pagina": "p/COL-000022/",
    "cores": [
@@ -90,7 +90,7 @@
      "swatch": "dourado",
      "id": "COL-000022",
      "foto": "fotos/COL-000022-aeec5925d9.webp",
-     "preco": "R$ 125,00",
+     "preco": "R$ 138,22",
      "esgotada": false
     }
    ],
@@ -100,7 +100,7 @@
    "sku": "PUL-000001",
    "nome": "Pulseira Olho Grego",
    "tipo": "Pulseira",
-   "preco": "R$ 49,90",
+   "preco": "R$ 55,18",
    "foto": "fotos/PUL-000001-a865659c2e.webp",
    "pagina": "p/PUL-000001/",
    "cores": [
@@ -109,7 +109,7 @@
      "swatch": "dourado",
      "id": "PUL-000001",
      "foto": "fotos/PUL-000001-a865659c2e.webp",
-     "preco": "R$ 49,90",
+     "preco": "R$ 55,18",
      "esgotada": false
     }
    ],

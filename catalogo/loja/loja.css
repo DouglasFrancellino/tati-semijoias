@@ -138,12 +138,13 @@ body[data-loja] .cab{position:static}
 .lj-preco-cartao b{font-weight:500}
 .lj-selos{display:flex;flex-wrap:wrap;gap:.375rem}
 .lj-promo{display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .625rem;background:var(--ouro-texto);color:#fff;font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase}
+.lj-condicao{font-size:var(--sm);line-height:1.4;color:var(--grafite)}
 .lj-contador{font-size:var(--sm);font-weight:500;color:var(--ouro-texto);font-variant-numeric:tabular-nums}
 .lj-ultimas{display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .625rem;background:var(--preto);color:#fff;font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
 .lj-preco-cond{font-size:var(--sm);font-weight:400;line-height:1.4;color:var(--grafite)}
 .lj-seguro{margin:0;font-size:var(--xs);color:var(--grafite);letter-spacing:.02em}
 /* celular: o rótulo do botão cabe numa linha ao lado da quantidade */
-@media (max-width:30rem){.lj-linha .comprar{padding:0 .75rem;letter-spacing:.08em;white-space:nowrap}.lj-linha .lj-qtd button{min-width:40px}.lj-linha .lj-qtd output{min-width:1.75rem}}
+@media (max-width:30rem){.lj-linha .comprar{padding:0 .75rem;letter-spacing:.08em;white-space:nowrap}.lj-linha .comprar:disabled,.lj-linha .comprar[aria-disabled=true]{white-space:normal;line-height:1.25;min-width:0}.lj-linha .lj-qtd button{min-width:40px}.lj-linha .lj-qtd output{min-width:1.75rem}}
 /* barra fixa do celular: rótulo curto (QA UI/UX 09/12) */
 .lj-rot-curto{display:none}
 @media (max-width:30rem){.lj-rot-longo{display:none}.lj-rot-curto{display:inline}.lj-barra .comprar{letter-spacing:.08em;white-space:nowrap}}

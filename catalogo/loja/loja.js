@@ -132,7 +132,7 @@
       return `Faltam ${d > 0 ? d + 'd ' : ''}${dois(h)}h ${dois(m)}min ${dois(sg)}s`;
     };
     const selos = [
-      ...(emCampanha && baixo ? [el('span', {class: 'lj-promo'}, `${camp.texto} · termina em ${dia}`)] : []),
+      ...(emCampanha && baixo ? [el('span', {class: 'lj-promo'}, camp.texto)] : []),
       ...(baixo ? [el('span', {class: 'lj-ultimas'}, 'Últimas unidades')] : [])];
     preco.setAttribute('aria-live', 'off');
     preco.replaceChildren(
@@ -141,7 +141,8 @@
       ...(pct > 0
         ? [el('span', {class: 'lj-preco-pix'}, el('span', {class: 'lj-pix-valor'}, brl(pix)), el('span', {class: 'lj-preco-sufixo'}, 'no Pix')),
            el('span', {class: 'lj-off'}, `${String(pct).replace('.', ',')}% de desconto no Pix`),
-           el('span', {class: 'lj-preco-cartao'}, el('b', {}, brl(v.preco)), ` no cartão em ${parc}`)]
+           el('span', {class: 'lj-preco-cartao'}, el('b', {}, brl(v.preco)), ` no cartão em ${parc}`),
+           ...(emCampanha ? [el('span', {class: 'lj-condicao'}, `Pix −${String(pct).replace('.', ',')}% até ${dia}, enquanto durarem os estoques`)] : [])]
         : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)), el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]),
       ...(emCampanha && baixo ? [contador] : []));
     if (emCampanha) {
@@ -151,7 +152,6 @@
         contador.textContent = faltam();
       }, 1000);
       contador.textContent = faltam();
-      if (baixo) contador.setAttribute('aria-hidden', 'true');
     }
   }
 

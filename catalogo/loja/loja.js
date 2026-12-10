@@ -13,6 +13,8 @@
   const brl = c => (Number(c || 0) / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
   const descontoUnitario = (preco, pct) => Math.floor((preco * Math.round(pct * 100) + 5000) / 10000);   // igual ao servidor, em inteiros (pct com até 2 casas)
   const nomeForma = forma => forma === 'pix' ? 'Pix' : 'Cartão';
+  const precoDe = (preco, pct) => Math.floor((preco * (10000 + Math.round(pct * 100)) + 5000) / 10000);   // "de" riscado: só exibição, nunca é cobrado
+  const ESTOQUE_BAIXO = 3;   // mostra "Restam N" e o selo "Últimas unidades" quando o saldo real é de 1 a 3
   const parcelasTexto = n => (n || 1) > 1 ? `até ${n}x` : '1x';
   const retiradaTitulo = cidade => `Retirada grátis${cidade ? ' em ' + cidade : ''}`;
   const retiradaFrase = 'Após o pagamento, combinamos o local e o horário pelo WhatsApp.';
@@ -102,29 +104,63 @@
       const estoque = document.querySelector(`.estoque[data-v="${CSS.escape(id)}"]`);
       const estava = !!estoque && !estoque.hasAttribute('data-esgotado');
       const preco = document.querySelector(`.preco[data-v="${CSS.escape(id)}"]`);
-      if (preco && v.preco) {
-        const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max);
-        const pix = v.preco - descontoUnitario(v.preco, pct);
-        preco.setAttribute('aria-live', 'polite');
-        preco.replaceChildren(...(pct > 0
-          ? [el('span', {class: 'lj-preco-valor'}, brl(v.preco), ' ', el('span', {class: 'lj-preco-sufixo'}, `no cartão em ${parc}`)),
-             el('span', {class: 'lj-preco-pix'},
-                el('span', {}, brl(pix), ' ', el('span', {class: 'lj-preco-sufixo'}, 'no Pix')), ' ',
-                el('span', {class: 'lj-off'}, `Economize ${brl(v.preco - pix)}`))]
-          : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)),
-             el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]));
-      }
+      const disp = Math.max(0, Number(v.disponivel) || 0);
+      if (preco && v.preco) desenharPreco(preco, v, info, disp);
       [...acoes.children].forEach(c => { c.hidden = true; });
-      acoes.append(blocoCompra(sku, id, v, titulo.trim(), estava, estoque, info.envio !== false));
+      acoes.append(blocoCompra(sku, id, v, titulo.trim(), estava, estoque, info.envio !== false, info.estoque_baixo || ESTOQUE_BAIXO));
     });
   }
 
-  function blocoCompra(sku, id, v, titulo, estava, estoque, envio = true) {
+  // Bloco de preço: Pix em destaque, "de" riscado, cartão. O "de", o selo e o contador só existem durante a campanha cadastrada
+  // (info.campanha vem do servidor só enquanto vale); o contador e o selo só aparecem com saldo real baixo. Nada disso entra no checkout.
+  function desenharPreco(preco, v, info, disp) {
+    const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max), dePct = info.preco_de_pct || 0;
+    const camp = info.campanha && info.campanha.fim_ms ? info.campanha : null;
+    const desvio = camp ? camp.agora_ms - Date.now() : 0;                   // relógio do servidor, não o do aparelho
+    const restante = () => camp ? camp.fim_ms - (Date.now() + desvio) : 0;
+    const emCampanha = !!camp && restante() > 0;
+    const pix = v.preco - descontoUnitario(v.preco, pct);
+    const de = emCampanha && dePct > 0 ? precoDe(v.preco, dePct) : 0;
+    const baixo = disp >= 1 && disp <= (info.estoque_baixo || ESTOQUE_BAIXO);
+    const fim = emCampanha ? new Date(camp.fim_ms - 60000) : null;           // fim_ms é o fim do minuto cadastrado
+    const dia = fim ? fim.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo'}) : '';
+    const contador = el('span', {class: 'lj-contador', 'aria-hidden': 'true'});
+    const faltam = () => {
+      let t = Math.max(0, Math.floor(restante() / 1000));
+      const d = Math.floor(t / 86400); t %= 86400;
+      const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sg = t % 60, dois = n => String(n).padStart(2, '0');
+      return `Faltam ${d > 0 ? d + 'd ' : ''}${dois(h)}h ${dois(m)}min ${dois(sg)}s`;
+    };
+    const selos = [
+      ...(emCampanha && baixo ? [el('span', {class: 'lj-promo'}, `${camp.texto} · termina em ${dia}`)] : []),
+      ...(baixo ? [el('span', {class: 'lj-ultimas'}, 'Últimas unidades')] : [])];
+    preco.setAttribute('aria-live', 'off');
+    preco.replaceChildren(
+      ...(selos.length ? [el('span', {class: 'lj-selos'}, ...selos)] : []),
+      ...(de > v.preco ? [el('span', {class: 'lj-de'}, 'de ', el('s', {}, brl(de)), ' por')] : []),
+      ...(pct > 0
+        ? [el('span', {class: 'lj-preco-pix'}, el('span', {class: 'lj-pix-valor'}, brl(pix)), el('span', {class: 'lj-preco-sufixo'}, 'no Pix')),
+           el('span', {class: 'lj-off'}, `${String(pct).replace('.', ',')}% de desconto no Pix`),
+           el('span', {class: 'lj-preco-cartao'}, el('b', {}, brl(v.preco)), ` no cartão em ${parc}`)]
+        : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)), el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]),
+      ...(emCampanha && baixo ? [contador] : []));
+    if (emCampanha) {
+      const marca = setInterval(() => {
+        if (!document.contains(preco)) return clearInterval(marca);
+        if (restante() <= 0) { clearInterval(marca); desenharPreco(preco, v, {...info, campanha: null}, disp); return; }   // acabou: some sozinho
+        contador.textContent = faltam();
+      }, 1000);
+      contador.textContent = faltam();
+      if (baixo) contador.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function blocoCompra(sku, id, v, titulo, estava, estoque, envio = true, limiteBaixo = ESTOQUE_BAIXO) {
     const status = el('p', {class: 'lj-status', role: 'status', 'aria-live': 'polite'});
     const disp = Math.max(0, Number(v.disponivel) || 0);
     if (estoque) {
       if (disp <= 0) { estoque.textContent = 'Esgotado nesta cor'; estoque.setAttribute('data-esgotado', ''); }
-      else { estoque.textContent = disp === 1 ? 'Última unidade' : 'Em estoque'; estoque.removeAttribute('data-esgotado'); }
+      else { estoque.textContent = disp === 1 ? 'Peça única' : disp <= (limiteBaixo || ESTOQUE_BAIXO) ? `Restam ${disp} unidades` : 'Em estoque'; estoque.removeAttribute('data-esgotado'); }
     }
     if (disp <= 0) {
       if (estava) status.textContent = 'A última unidade está reservada em outra compra. Volte em alguns minutos.';

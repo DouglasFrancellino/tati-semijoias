@@ -152,3 +152,4 @@ body[data-loja] .cab{position:static}
 .lj-preco-pix-item{display:block;font-size:var(--sm);font-weight:500;color:var(--ouro-texto)}
 .lj-no-pix{margin:.5rem 0 0;font-size:var(--sm);color:var(--ouro-texto)}
 .lj-no-pix b{font-weight:500}
+.lj-barra-pix{display:block;font-size:var(--xs);font-weight:500;color:var(--ouro-texto);text-align:left}

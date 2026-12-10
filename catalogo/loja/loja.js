@@ -111,8 +111,8 @@
     });
   }
 
-  // Bloco de preço: Pix em destaque, "de" riscado, cartão. O "de", o selo e o contador só existem durante a campanha cadastrada
-  // (info.campanha vem do servidor só enquanto vale); o contador e o selo só aparecem com saldo real baixo. Nada disso entra no checkout.
+  // Bloco de preço: 3 preços sempre ("de" riscado, cartão e Pix em destaque), sem prazo. A campanha (info.campanha, só enquanto vale) é
+  // um EXTRA: selo + contador, e só com saldo real baixo. Nada disso muda o que o checkout cobra.
   function desenharPreco(preco, v, info, disp) {
     const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max), dePct = info.preco_de_pct || 0;
     const camp = info.campanha && info.campanha.fim_ms ? info.campanha : null;
@@ -120,7 +120,7 @@
     const restante = () => camp ? camp.fim_ms - (Date.now() + desvio) : 0;
     const emCampanha = !!camp && restante() > 0;
     const pix = v.preco - descontoUnitario(v.preco, pct);
-    const de = emCampanha && dePct > 0 ? precoDe(v.preco, dePct) : 0;
+    const de = dePct > 0 ? precoDe(v.preco, dePct) : 0;                    // 3 preços sempre: de (riscado), cartão e Pix
     const baixo = disp >= 1 && disp <= (info.estoque_baixo || ESTOQUE_BAIXO);
     const fim = emCampanha ? new Date(camp.fim_ms - 60000) : null;           // fim_ms é o fim do minuto cadastrado
     const dia = fim ? fim.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo'}) : '';
@@ -141,8 +141,7 @@
       ...(pct > 0
         ? [el('span', {class: 'lj-preco-pix'}, el('span', {class: 'lj-pix-valor'}, brl(pix)), el('span', {class: 'lj-preco-sufixo'}, 'no Pix')),
            el('span', {class: 'lj-off'}, `${String(pct).replace('.', ',')}% de desconto no Pix`),
-           el('span', {class: 'lj-preco-cartao'}, el('b', {}, brl(v.preco)), ` no cartão em ${parc}`),
-           ...(emCampanha ? [el('span', {class: 'lj-condicao'}, `Preço de Natal válido até ${dia}, enquanto durarem os estoques`)] : [])]
+           el('span', {class: 'lj-preco-cartao'}, el('b', {}, brl(v.preco)), ` no cartão em ${parc}`),]
         : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)), el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]),
       ...(emCampanha && baixo ? [contador] : []));
     if (emCampanha) {
@@ -350,7 +349,7 @@
       el('button', {type: 'button', class: 'lj-total-btn', 'aria-controls': 'lj-resumo',
                     onclick: () => { const r = document.getElementById('lj-resumo'); r.classList.toggle('lj-resumo--etapa'); r.scrollIntoView({behavior: 'smooth'}); }},
          'Total ', el('b', {}, brl(total())), E.passo === 3 && E.forma ? ' · ' + nomeForma(E.forma) : '',
-         E.passo !== 3 && desconto('pix') > 0 ? ` · ${brl(total('pix'))} no Pix` : '', ' ▴'),
+         ' ▴', E.passo !== 3 && desconto('pix') > 0 ? el('small', {class: 'lj-barra-pix'}, `${brl(total('pix'))} no Pix`) : null),
       el('button', {type: 'button', class: classe || 'comprar', 'aria-disabled': classe && classe.includes('lj-pagar') ? String(!E.aceite) : null,
                     disabled: desativado || null, onclick: fazer},
         /^Pagar R\$/.test(rotulo) ? [el('span', {class: 'lj-rot-longo'}, rotulo), el('span', {class: 'lj-rot-curto'}, rotulo.replace(/ R\$[^a-z]*(?= )/, ''))] : rotulo));

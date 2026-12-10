@@ -153,3 +153,9 @@ body[data-loja] .cab{position:static}
 .lj-no-pix{margin:.5rem 0 0;font-size:var(--sm);color:var(--ouro-texto)}
 .lj-no-pix b{font-weight:500}
 .lj-barra-pix{display:block;font-size:var(--xs);font-weight:500;color:var(--ouro-texto);text-align:left}
+.lj-preco-linha{display:block;font-size:var(--sm);font-weight:400;line-height:1.35;text-align:right}
+.lj-preco-linha b{font-weight:500}
+.lj-barra-linha{display:block;font-size:var(--sm);font-weight:400;line-height:1.3}
+.lj-barra-linha b{font-weight:500}
+.lj-preco-cartao .lj-de{margin-right:.125rem}
+@media (max-width:30rem){.lj-barra .comprar{white-space:normal;min-width:0;line-height:1.2;padding:0 .75rem}}

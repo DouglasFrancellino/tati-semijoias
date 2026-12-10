@@ -13,7 +13,6 @@
   const brl = c => (Number(c || 0) / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
   const descontoUnitario = (preco, pct) => Math.floor((preco * Math.round(pct * 100) + 5000) / 10000);   // igual ao servidor, em inteiros (pct com até 2 casas)
   const nomeForma = forma => forma === 'pix' ? 'Pix' : 'Cartão';
-  const precoDe = (preco, pct) => Math.floor((preco * (10000 + Math.round(pct * 100)) + 5000) / 10000);   // "de" riscado: só exibição, nunca é cobrado
   const ESTOQUE_BAIXO = 3;   // mostra "Restam N" e o selo "Últimas unidades" quando o saldo real é de 1 a 3
   const parcelasTexto = n => (n || 1) > 1 ? `até ${n}x` : '1x';
   const retiradaTitulo = cidade => `Retirada grátis${cidade ? ' em ' + cidade : ''}`;
@@ -111,16 +110,16 @@
     });
   }
 
-  // Bloco de preço: 3 preços sempre ("de" riscado, cartão e Pix em destaque), sem prazo. A campanha (info.campanha, só enquanto vale) é
+  // Bloco de preço: Pix em destaque e cartão, sem prazo; "de" riscado só nas peças com "preço anterior" real (v.anterior). A campanha (info.campanha, só enquanto vale) é
   // um EXTRA: selo + contador, e só com saldo real baixo. Nada disso muda o que o checkout cobra.
   function desenharPreco(preco, v, info, disp) {
-    const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max), dePct = info.preco_de_pct || 0;
+    const pct = info.desconto_pix || 0, parc = parcelasTexto(info.parcelas_max);
     const camp = info.campanha && info.campanha.fim_ms ? info.campanha : null;
     const desvio = camp ? camp.agora_ms - Date.now() : 0;                   // relógio do servidor, não o do aparelho
     const restante = () => camp ? camp.fim_ms - (Date.now() + desvio) : 0;
     const emCampanha = !!camp && restante() > 0;
     const pix = v.preco - descontoUnitario(v.preco, pct);
-    const de = dePct > 0 ? precoDe(v.preco, dePct) : 0;                    // 3 preços sempre: de (riscado), cartão e Pix
+    const de = Number(v.anterior) > v.preco ? Number(v.anterior) : 0;      // "de" só se a peça tem preço anterior real (campo da ficha) maior que o cartão
     const baixo = disp >= 1 && disp <= (info.estoque_baixo || ESTOQUE_BAIXO);
     const fim = emCampanha ? new Date(camp.fim_ms - 60000) : null;           // fim_ms é o fim do minuto cadastrado
     const dia = fim ? fim.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo'}) : '';
@@ -137,11 +136,12 @@
     preco.setAttribute('aria-live', 'off');
     preco.replaceChildren(
       ...(selos.length ? [el('span', {class: 'lj-selos'}, ...selos)] : []),
-      ...(de > v.preco ? [el('span', {class: 'lj-de'}, 'de ', el('s', {}, brl(de)), ' por')] : []),
+      ...(de > v.preco && !(pct > 0) ? [el('span', {class: 'lj-de'}, 'de ', el('s', {}, brl(de)), ' por')] : []),
       ...(pct > 0
         ? [el('span', {class: 'lj-preco-pix'}, el('span', {class: 'lj-pix-valor'}, brl(pix)), el('span', {class: 'lj-preco-sufixo'}, 'no Pix')),
            el('span', {class: 'lj-off'}, `${String(pct).replace('.', ',')}% de desconto no Pix`),
-           el('span', {class: 'lj-preco-cartao'}, el('b', {}, brl(v.preco)), ` no cartão em ${parc}`),]
+           el('span', {class: 'lj-preco-cartao'}, ...(de > v.preco ? [el('span', {class: 'lj-de'}, 'de ', el('s', {}, brl(de)), ' por ')] : []),
+             el('b', {}, brl(v.preco)), ` no cartão em ${parc}`)]
         : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)), el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]),
       ...(emCampanha && baixo ? [contador] : []));
     if (emCampanha) {
@@ -334,8 +334,10 @@
          ...(E.passo === 3 && desconto() > 0 ? [el('dt', {}, 'Desconto no Pix'), el('dd', {}, '−' + brl(desconto()))] : []),
          el('dt', {}, retirada() ? 'Retirada' : op ? (op.rotulo || `Frete ${op.servico}`) : 'Frete'),
          el('dd', {}, retirada() ? 'Grátis' : op ? brl(op.preco) : 'na próxima etapa'),
-         el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(total()))),
-      E.passo !== 3 && desconto('pix') > 0 ? el('p', {class: 'lj-no-pix'}, el('b', {}, brl(total('pix'))), ` no Pix${op ? '' : ' (sem o frete)'}`) : null,
+         ...(E.passo !== 3 && desconto('pix') > 0
+           ? [el('dt', {class: 'lj-total'}, 'Total no cartão'), el('dd', {class: 'lj-total'}, brl(total())),
+              el('dt', {class: 'lj-total'}, `Total no Pix${op ? '' : ' (sem frete)'}`), el('dd', {class: 'lj-total'}, brl(total('pix')))]
+           : [el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(total()))])),
       retirada() ? el('p', {class: 'ajuda'}, `Pronto para retirar em até ${dias(CFG.preparacao_dias || 1)} após o pagamento.`)
         : op ? el('p', {class: 'ajuda'}, `Chega em até ${dias(op.prazo_dias)} depois do pagamento.`) : null,
       E.passo === 3 && desconto() > 0 && !retirada() ? el('p', {class: 'ajuda'}, 'O desconto do Pix vale só para as peças, não para o frete.') : null,
@@ -348,8 +350,9 @@
     return el('div', {class: 'lj-barra'},
       el('button', {type: 'button', class: 'lj-total-btn', 'aria-controls': 'lj-resumo',
                     onclick: () => { const r = document.getElementById('lj-resumo'); r.classList.toggle('lj-resumo--etapa'); r.scrollIntoView({behavior: 'smooth'}); }},
-         'Total ', el('b', {}, brl(total())), E.passo === 3 && E.forma ? ' · ' + nomeForma(E.forma) : '',
-         ' ▴', E.passo !== 3 && desconto('pix') > 0 ? el('small', {class: 'lj-barra-pix'}, `${brl(total('pix'))} no Pix`) : null),
+         ...(E.passo !== 3 && desconto('pix') > 0
+           ? [el('span', {class: 'lj-barra-linha'}, el('b', {}, brl(total())), ' no cartão ▴'), el('span', {class: 'lj-barra-linha'}, el('b', {}, brl(total('pix'))), ' no Pix')]
+           : ['Total ', el('b', {}, brl(total())), E.passo === 3 && E.forma ? ' · ' + nomeForma(E.forma) : '', ' ▴'])),
       el('button', {type: 'button', class: classe || 'comprar', 'aria-disabled': classe && classe.includes('lj-pagar') ? String(!E.aceite) : null,
                     disabled: desativado || null, onclick: fazer},
         /^Pagar R\$/.test(rotulo) ? [el('span', {class: 'lj-rot-longo'}, rotulo), el('span', {class: 'lj-rot-curto'}, rotulo.replace(/ R\$[^a-z]*(?= )/, ''))] : rotulo));
@@ -406,9 +409,11 @@
               el('button', {type: 'button', 'aria-label': 'Diminuir', disabled: i.quantidade <= 1 || null, onclick: () => mudar(-1)}, '−'),
               el('output', {}, String(i.quantidade)),
               el('button', {type: 'button', 'aria-label': 'Aumentar', disabled: i.quantidade >= lim || null, onclick: () => mudar(1)}, '+')),
-            el('span', {class: 'lj-preco'}, brl(i.preco * i.quantidade),
+            el('span', {class: 'lj-preco'},
                ...(!esgotado && CFG.desconto_pix > 0 && E.passo !== 3
-                 ? [el('small', {class: 'lj-preco-pix-item'}, `${brl(i.preco * i.quantidade - descontoUnitario(i.preco, CFG.desconto_pix) * i.quantidade)} no Pix`)] : [])),
+                 ? [el('span', {class: 'lj-preco-linha'}, el('b', {}, brl(i.preco * i.quantidade)), ' no cartão'),
+                    el('span', {class: 'lj-preco-linha'}, el('b', {}, brl(i.preco * i.quantidade - descontoUnitario(i.preco, CFG.desconto_pix) * i.quantidade)), ' no Pix')]
+                 : [brl(i.preco * i.quantidade)])),
             el('button', {type: 'button', class: 'lj-link', onclick: () => {
               const cc = carrinho(); E.removido = {item: cc.splice(pos, 1)[0], pos}; E.esgotados.delete(i.variacao); salvarCarrinho(cc); render();
             }}, 'Remover'))));

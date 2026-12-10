@@ -1,5 +1,5 @@
 {
- "assinatura": "cf85082d80d6ad0a",
+ "assinatura": "f3e23aa54ed40131",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -61,7 +61,7 @@
    "sku": "BRI-000067",
    "nome": "Brinco Argola Prateada Cravejada com Pingente Nossa Senhora Aparecida",
    "tipo": "Brinco",
-   "preco": "R$ 52,90",
+   "preco": "R$ 59,90",
    "foto": "fotos/BRI-000067-415c69493e.webp",
    "pagina": "p/BRI-000067/",
    "cores": [
@@ -70,7 +70,7 @@
      "swatch": "prateado",
      "id": "BRI-000067",
      "foto": "fotos/BRI-000067-415c69493e.webp",
-     "preco": "R$ 52,90",
+     "preco": "R$ 59,90",
      "esgotada": false,
      "par": 0.6928909952606636
     }
@@ -116,5 +116,5 @@
    "foto2": "fotos/PUL-000001-b94bd67143.webp"
   }
  ],
- "atualizado_em": "2026-12-10T10:07-03:00"
+ "atualizado_em": "2026-12-10T10:21-03:00"
 }

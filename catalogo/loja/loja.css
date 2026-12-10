@@ -148,3 +148,7 @@ body[data-loja] .cab{position:static}
 /* barra fixa do celular: rótulo curto (QA UI/UX 09/12) */
 .lj-rot-curto{display:none}
 @media (max-width:30rem){.lj-rot-longo{display:none}.lj-rot-curto{display:inline}.lj-barra .comprar{letter-spacing:.08em;white-space:nowrap}}
+
+.lj-preco-pix-item{display:block;font-size:var(--sm);font-weight:500;color:var(--ouro-texto)}
+.lj-no-pix{margin:.5rem 0 0;font-size:var(--sm);color:var(--ouro-texto)}
+.lj-no-pix b{font-weight:500}

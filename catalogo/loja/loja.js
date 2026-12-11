@@ -99,7 +99,7 @@
     const titulo = (document.querySelector('.info h1') || {}).textContent || sku;
     document.querySelectorAll('.acoes[data-v]').forEach(acoes => {
       const id = acoes.dataset.v, v = vars[id];
-      if (!v) return;
+      if (!v || v.opcoes?.length || acoes.hasAttribute('data-requer-opcoes')) return;
       const estoque = document.querySelector(`.estoque[data-v="${CSS.escape(id)}"]`);
       const estava = !!estoque && !estoque.hasAttribute('data-esgotado');
       const preco = document.querySelector(`.preco[data-v="${CSS.escape(id)}"]`);

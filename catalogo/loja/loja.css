@@ -1,0 +1,161 @@
+/* Venda direta · mesmos tokens do catálogo (preto, branco, grafite, névoa, linha). Sem cor de destaque além do ponto verde. */
+.lj-compra{display:flex;flex-direction:column;gap:var(--e3)}
+.lj-linha{display:flex;gap:var(--e3);align-items:stretch}
+.lj-qtd{display:inline-flex;align-items:stretch;border:1px solid var(--linha);flex:none}
+.lj-qtd button{min-width:var(--alvo);min-height:52px;background:var(--branco);border:0;font:300 1.25rem/1 var(--fonte);cursor:pointer;color:var(--preto)}
+.lj-qtd button:disabled{color:var(--linha);cursor:default}
+.lj-qtd output{min-width:2.25rem;display:inline-flex;align-items:center;justify-content:center;font-size:var(--sm);font-variant-numeric:tabular-nums}
+.lj-status{margin:0;font-size:var(--sm);color:var(--grafite);min-height:1.5em}
+.lj-status a{color:var(--preto)}
+.lj-ok{display:flex;align-items:center;gap:.5rem;color:var(--preto)}
+.lj-ok::before{content:"";width:6px;height:6px;border-radius:50%;background:#2f7d4a;flex:none}
+.lj-erro{margin:0;padding:var(--e3) var(--e4);background:var(--nevoa);border:1px solid var(--preto);font-size:var(--sm);color:var(--preto)}
+.lj-form .lj-link{justify-self:start}
+.lj-erro button,.lj-link{background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer;color:var(--preto);min-height:var(--alvo)}
+.lj-frete{border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.lj-frete summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:52px;font-size:var(--sm);letter-spacing:.16em;text-transform:uppercase}
+.lj-frete summary::-webkit-details-marker{display:none}
+.lj-frete summary::after{content:"+";font-weight:300;font-size:1.25rem}
+.lj-frete[open] summary::after{content:"−"}
+.lj-frete .corpo{padding:0 0 var(--e4);display:flex;flex-direction:column;gap:var(--e3)}
+.lj-cep{display:flex;gap:var(--e3)}
+.lj-cep input{flex:1;min-width:0}
+.lj-cep .comprar{width:auto;flex:none}
+.lj-opcoes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem;font-size:var(--sm)}
+.lj-opcoes b{font-weight:500}
+.lj-campo{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.lj-campo label{font-size:var(--xs);letter-spacing:.12em;text-transform:uppercase;color:var(--grafite)}
+.lj-campo small{font-size:var(--xs);color:var(--grafite)}
+.lj-campo .lj-msg{font-size:var(--xs);color:var(--preto);font-weight:500}
+input.lj-in,.lj-cep input{min-height:52px;padding:0 var(--e4);border:1px solid var(--linha);border-radius:0;background:var(--branco);font:400 var(--base)/1 var(--fonte);color:var(--preto);width:100%}
+input.lj-in:focus,.lj-cep input:focus{outline:2px solid var(--preto);outline-offset:0;border-color:var(--preto)}
+input.lj-in[aria-invalid=true]{border-color:var(--preto);box-shadow:inset 0 0 0 1px var(--preto)}
+input.lj-in[readonly]{background:var(--nevoa)}
+body[data-loja] .cab{position:static}
+.lj-main{min-height:60vh;padding-bottom:var(--e8)}
+.lj-carregando{color:var(--grafite)}
+.lj-passos{display:flex;gap:var(--e5);list-style:none;margin:var(--e5) 0 var(--e6);padding:0;font-size:var(--xs);letter-spacing:.16em;text-transform:uppercase;color:var(--grafite)}
+.lj-passos li[aria-current=step]{color:var(--preto);font-weight:500}
+.lj-passos li span{display:inline-flex;width:1.75rem;height:1.75rem;border:1px solid currentColor;border-radius:50%;align-items:center;justify-content:center;margin-right:.5rem;font-size:.7rem;letter-spacing:0}
+.lj-passo-movel{display:none;margin:var(--e4) 0 var(--e5)}
+.lj-grade{display:grid;gap:var(--e6)}
+@media (min-width:64rem){.lj-grade{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--e8);align-items:start}.lj-resumo{position:sticky;top:var(--e5)}}
+.lj-titulo{margin:0 0 var(--e5);font-weight:300;font-size:var(--xl);line-height:1.15}
+.lj-itens{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha)}
+.lj-item{display:grid;grid-template-columns:88px minmax(0,1fr);gap:var(--e4);padding:var(--e4) 0;border-bottom:1px solid var(--linha)}
+.lj-item img{width:88px;aspect-ratio:4/5;object-fit:cover;background:var(--nevoa)}
+.lj-item h3{margin:0;font-weight:400;font-size:var(--base)}
+.lj-item p{margin:.25rem 0 0;font-size:var(--sm);color:var(--grafite);display:flex;align-items:center;gap:.5rem}
+.lj-item .lj-acoes-item{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);margin-top:var(--e3);flex-wrap:wrap}
+.lj-item .lj-qtd button{min-height:var(--alvo)}
+.lj-item--esgotado{opacity:.65}
+.lj-preco{font-weight:500;font-variant-numeric:tabular-nums}
+.lj-resumo{border:1px solid var(--linha);padding:var(--e5);display:flex;flex-direction:column;gap:var(--e3)}
+.lj-resumo dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 0;margin:0;font-size:var(--sm)}
+.lj-resumo dd{margin:0;padding-left:var(--e4);text-align:right;font-variant-numeric:tabular-nums}
+.lj-resumo .lj-total{font-size:var(--base);font-weight:500;border-top:1px solid var(--linha);padding-top:var(--e3)}
+.lj-form{display:grid;gap:var(--e4)}
+.lj-form .lj-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--e4)}
+.lj-form .lj-3{display:grid;grid-template-columns:2fr 1fr;gap:var(--e4)}
+.lj-form fieldset{border:0;margin:0;padding:0;display:grid;gap:var(--e4)}
+.lj-form legend{padding:0;margin-bottom:var(--e3);font-size:var(--xs);letter-spacing:.22em;text-transform:uppercase;color:var(--grafite)}
+.lj-bloco{border-top:1px solid var(--linha);padding:var(--e4) 0;display:flex;justify-content:space-between;gap:var(--e4);font-size:var(--sm)}
+.lj-bloco h3{margin:0 0 .35rem;font-size:var(--xs);letter-spacing:.16em;text-transform:uppercase;color:var(--grafite);font-weight:400}
+.lj-bloco p{margin:0}
+.lj-aceite{display:flex;gap:var(--e3);align-items:flex-start;font-size:var(--sm);cursor:pointer;min-height:var(--alvo)}
+.lj-aceite input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--preto);flex:none}
+.lj-politicas{font-size:var(--sm);color:var(--grafite)}
+.lj-politicas summary{cursor:pointer;min-height:var(--alvo);display:flex;align-items:center}
+.lj-politicas div{white-space:pre-line;padding-bottom:var(--e3)}
+.lj-barra{display:none}
+.lj-vazio{display:flex;flex-direction:column;gap:var(--e4);align-items:flex-start;padding:var(--e7) 0}
+.lj-vazio .comprar{width:auto}
+.lj-linha .comprar:hover{background:#2b2b2b;color:var(--branco)}
+.lj-linha .comprar--sec:hover{background:var(--preto);color:var(--branco)}
+.comprar.lj-pagar[aria-disabled=true]{pointer-events:auto;cursor:pointer}
+.lj-aceite-bloco{display:flex;flex-direction:column;gap:.25rem;border-top:1px solid var(--linha);padding-top:var(--e3)}
+.lj-aceite a{color:var(--preto);text-decoration:underline}
+.lj-aceite-bloco .lj-msg{margin:0;font-size:var(--xs);font-weight:500;min-height:1em}
+.lj-pedido .lj-linha{flex-wrap:wrap}
+.lj-politicas summary::after{content:"+";margin-left:.5rem}
+.lj-politicas[open] summary::after{content:"−"}
+.lj-pedido .lj-selo{align-self:flex-start}
+.lj-selo{display:inline-block;padding:.2rem .6rem;border:1px solid var(--preto);font-size:var(--xs);letter-spacing:.14em;text-transform:uppercase}
+/* página do pedido */
+.lj-pedido{max-width:44rem;display:flex;flex-direction:column;gap:var(--e5);padding-top:var(--e5)}
+.lj-pedido h1{margin:0;font-weight:300;font-size:var(--xl);line-height:1.15}
+.lj-pedido .lj-frase{margin:0;color:var(--grafite)}
+.lj-pedido .comprar{width:auto;align-self:flex-start}
+.lj-linha-tempo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--linha)}
+.lj-linha-tempo li{padding:var(--e3) var(--e2) 0 0;font-size:var(--xs);letter-spacing:.12em;text-transform:uppercase;color:var(--grafite);position:relative}
+.lj-linha-tempo li::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;border-radius:50%;background:var(--linha)}
+.lj-linha-tempo li[data-feito]{color:var(--preto)}
+.lj-linha-tempo li[data-feito]::before{background:var(--preto)}
+.lj-rastreio{display:flex;gap:var(--e3);align-items:center;flex-wrap:wrap}
+.lj-rastreio code{font:500 var(--base)/1 var(--fonte);letter-spacing:.08em;padding:var(--e3) var(--e4);border:1px solid var(--linha)}
+@media (max-width:63.99rem){
+  .lj-passos{display:none}.lj-passo-movel{display:block}
+  .lj-resumo--etapa{display:none}
+  .lj-barra{display:flex;position:fixed;inset:auto 0 0;z-index:5;background:var(--branco);border-top:1px solid var(--linha);padding:var(--e3) var(--margem) calc(var(--e3) + env(safe-area-inset-bottom));gap:var(--e4);align-items:center}
+  .lj-barra button.lj-total-btn{background:none;border:0;font:500 var(--sm)/1.2 var(--fonte);text-align:left;min-height:var(--alvo);padding:0;color:var(--preto);flex:none}
+  .lj-barra .comprar{flex:1}
+  body[data-teclado] .lj-barra{display:none}
+  .lj-main[data-barra]{padding-bottom:2rem}
+  body[data-loja="carrinho"] .rodape{padding-bottom:8rem}
+  .lj-acao-principal{display:none}
+  .lj-pedido .comprar{width:100%;align-self:stretch}
+  .lj-linha-tempo{grid-template-columns:1fr;border-top:0;border-left:1px solid var(--linha);margin-left:3px}
+  .lj-linha-tempo li{padding:0 0 var(--e4) var(--e4)}
+  .lj-linha-tempo li::before{top:.35em;left:-4px}
+  .lj-rastreio code{width:100%;text-align:center;font-size:var(--xl);padding:var(--e4)}
+  .lj-rastreio .comprar{width:100%}
+}
+@media (max-width:30rem){.lj-form .lj-2,.lj-form .lj-3{grid-template-columns:1fr}.lj-cep{flex-direction:column}.lj-cep .comprar{width:100%}}
+
+/* Valores por meio de pagamento */
+.lj-pagamentos { margin:1.25rem 0; padding:0; border:0; min-inline-size:0; display:grid; gap:.5rem; }
+.lj-pagamentos legend { padding:0; margin-bottom:.75rem; font-weight:500; }
+.lj-pagamento { display:grid; grid-template-columns:auto 1fr; gap:.75rem; align-items:center;
+  min-height:var(--alvo, 44px); padding:.65rem .875rem; border:1px solid var(--linha); cursor:pointer; }
+.lj-pagamento:has(input:checked) { border-color:var(--preto); }
+.lj-pagamento input { accent-color:var(--preto); }
+.lj-pagamento small { color:var(--grafite); font-size:var(--sm, .875rem); }
+.lj-pagamento b { font-weight:500; }
+@media (max-width:30rem){ fieldset .chips { flex-direction:column; align-items:stretch; } fieldset .chips .chip { width:100%; } }
+.lj-pagamento strong { white-space:nowrap; font-weight:500; }
+
+/* Bloco de preço da página da peça · UI/UX 09/12/2026. Entra no fim de loja.css e substitui as regras antigas de .lj-preco-pix, .lj-preco-cartao e .lj-off. */
+:root{--preco:clamp(1.375rem,1.2rem + .6vw,1.75rem);--preco-pix:clamp(2rem,1.6rem + 1.4vw,2.75rem);--ouro-texto:#8a6a2b}
+.preco{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;font-weight:400;font-size:var(--preco);line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums lining-nums}
+.lj-preco-valor{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .625rem;font-weight:400}
+.lj-preco-sufixo{font-size:var(--sm);font-weight:400;color:var(--preto)}
+.lj-de{font-size:var(--sm);font-weight:400;line-height:1.2;color:var(--grafite)}
+.lj-de s{text-decoration-thickness:1px}
+.lj-preco-pix{display:flex;flex-wrap:wrap;align-items:baseline;gap:.125rem .625rem;line-height:1.05;color:var(--preto)}
+.lj-pix-valor{font-size:var(--preco-pix);font-weight:500;letter-spacing:-.01em}
+.lj-off{display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .5rem;border:1px solid currentColor;color:var(--ouro-texto);font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.lj-preco-cartao{font-size:var(--base);font-weight:400;line-height:1.3;color:var(--preto)}
+.lj-preco-cartao b{font-weight:500}
+.lj-selos{display:flex;flex-wrap:wrap;gap:.375rem}
+.lj-promo{display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .625rem;background:var(--ouro-texto);color:#fff;font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase}
+.lj-condicao{font-size:var(--sm);line-height:1.4;color:var(--grafite)}
+.lj-contador{font-size:var(--sm);font-weight:500;color:var(--ouro-texto);font-variant-numeric:tabular-nums}
+.lj-ultimas{display:inline-flex;align-items:center;min-height:1.5rem;padding:0 .625rem;background:var(--preto);color:#fff;font-size:var(--xs);font-weight:500;line-height:1;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.lj-preco-cond{font-size:var(--sm);font-weight:400;line-height:1.4;color:var(--grafite)}
+.lj-seguro{margin:0;font-size:var(--xs);color:var(--grafite);letter-spacing:.02em}
+/* celular: o rótulo do botão cabe numa linha ao lado da quantidade */
+@media (max-width:30rem){.lj-linha .comprar{padding:0 .75rem;letter-spacing:.08em;white-space:nowrap}.lj-linha .comprar:disabled,.lj-linha .comprar[aria-disabled=true]{white-space:normal;line-height:1.25;min-width:0}.lj-linha .lj-qtd button{min-width:40px}.lj-linha .lj-qtd output{min-width:1.75rem}}
+/* barra fixa do celular: rótulo curto (QA UI/UX 09/12) */
+.lj-rot-curto{display:none}
+@media (max-width:30rem){.lj-rot-longo{display:none}.lj-rot-curto{display:inline}.lj-barra .comprar{letter-spacing:.08em;white-space:nowrap}}
+
+.lj-preco-pix-item{display:block;font-size:var(--sm);font-weight:500;color:var(--ouro-texto)}
+.lj-no-pix{margin:.5rem 0 0;font-size:var(--sm);color:var(--ouro-texto)}
+.lj-no-pix b{font-weight:500}
+.lj-barra-pix{display:block;font-size:var(--xs);font-weight:500;color:var(--ouro-texto);text-align:left}
+.lj-preco-linha{display:block;font-size:var(--sm);font-weight:400;line-height:1.35;text-align:right}
+.lj-preco-linha b{font-weight:500}
+.lj-barra-linha{display:block;font-size:var(--sm);font-weight:400;line-height:1.3}
+.lj-barra-linha b{font-weight:500}
+.lj-preco-cartao .lj-de{margin-right:.125rem}
+@media (max-width:30rem){.lj-barra .comprar{white-space:normal;min-width:0;line-height:1.2;padding:0 .75rem}}

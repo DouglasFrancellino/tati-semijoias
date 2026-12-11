@@ -1,5 +1,5 @@
 {
- "assinatura": "dab2603e3db8fdf0",
+ "assinatura": "62c7ad07834386cf",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -97,6 +97,25 @@
    "foto2": "fotos/COL-000022-00fe0f47a1.webp"
   },
   {
+   "sku": "COL-000029",
+   "nome": "Corrente Masculina Prateada Elo Grumet com Pingente de Cruz",
+   "tipo": "Colar",
+   "preco": "R$ 75,00",
+   "foto": "fotos/COL-000029-33be557557.webp",
+   "pagina": "p/COL-000029/",
+   "cores": [
+    {
+     "nome": "Padrão",
+     "swatch": "neutro",
+     "id": "COL-000029",
+     "foto": "fotos/COL-000029-33be557557.webp",
+     "preco": "R$ 75,00",
+     "esgotada": false
+    }
+   ],
+   "foto2": "fotos/COL-000029-5264daadad.webp"
+  },
+  {
    "sku": "PUL-000001",
    "nome": "Pulseira Olho Grego",
    "tipo": "Pulseira",
@@ -116,5 +135,5 @@
    "foto2": "fotos/PUL-000001-b94bd67143.webp"
   }
  ],
- "atualizado_em": "2026-12-11T10:19-03:00"
+ "atualizado_em": "2026-12-11T10:28-03:00"
 }

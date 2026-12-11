@@ -78,7 +78,14 @@
 
   const carrinho = () => ler(K_CART, []).filter(i => i && i.peca && i.variacao && Number.isInteger(i.quantidade) && i.quantidade > 0);
   const totalPecas = c => c.reduce((s, i) => s + i.quantidade, 0);
-  const itensApi = c => c.map(i => ({peca: i.peca, variacao: i.variacao, quantidade: i.quantidade}));
+  const chaveItem = i => JSON.stringify([i.peca, i.variacao, i.opcoes?.letra || '', i.opcoes?.corrente || '']);
+  const descricaoItem = i => i.opcoes_texto || (i.opcoes?.letra && i.opcoes?.corrente
+    ? `Letra ${i.opcoes.letra} · ${i.opcoes.corrente}` : i.cor);
+  const itensApi = c => c.map(i => ({peca: i.peca, variacao: i.variacao, quantidade: i.quantidade,
+    ...(i.opcoes?.letra && i.opcoes?.corrente ? {opcoes: i.opcoes} : {})}));
+  const gruposColar = v => ['letra', 'corrente'].map(chave => v?.opcoes?.find(g => g.chave === chave));
+  const opcoesDisponiveis = (v, escolhas) => Boolean(v?.disponivel) && gruposColar(v).every(g =>
+    g?.itens.some(i => i.valor === escolhas?.[g.chave] && i.disponivel));
   function salvarCarrinho(c) { gravar(K_CART, c); contarCarrinho(); }
   function contarCarrinho() {
     const n = totalPecas(carrinho());
@@ -87,11 +94,20 @@
 
   // ---------- página da peça ----------
   async function paginaPeca(sku) {
-    try { await carregarConfig(); } catch { return; }
+    const marcadas = [...document.querySelectorAll('.acoes[data-requer-opcoes]')];
+    function indisponivel(blocos = marcadas) {
+      blocos.forEach(acoes => {
+        acoes.querySelector('.lj-opcoes-erro')?.remove();
+        acoes.append(el('p', {class: 'lj-opcoes-erro lj-status', role: 'status'},
+          'Não foi possível conferir as opções. ',
+          el('button', {type: 'button', class: 'lj-link', onclick: () => location.reload()}, 'Tentar de novo')));
+      });
+    }
+    try { await carregarConfig(); } catch { indisponivel(); return; }
     if (!habilitado()) return;
     let info;
-    try { info = await api('/loja/v1/catalogo?pecas=' + encodeURIComponent(sku)); } catch { return; }   // falhou: botões antigos ficam
-    if (!info.aberta || !info.pecas || !info.pecas[sku]) return;
+    try { info = await api('/loja/v1/catalogo?pecas=' + encodeURIComponent(sku)); } catch { indisponivel(); return; }
+    if (!info.aberta || !info.pecas?.[sku]) { indisponivel(); return; }
     const vars = info.pecas[sku].variacoes || {};
     const nav = document.querySelector('.cab nav');
     if (nav && !nav.querySelector('[data-lj-carrinho]')) nav.append(el('a', {href: new URL('carrinho/', BASE).href, 'data-lj-carrinho': true}, 'Carrinho'));
@@ -99,13 +115,22 @@
     const titulo = (document.querySelector('.info h1') || {}).textContent || sku;
     document.querySelectorAll('.acoes[data-v]').forEach(acoes => {
       const id = acoes.dataset.v, v = vars[id];
-      if (!v || v.opcoes?.length || acoes.hasAttribute('data-requer-opcoes')) return;
+      const comOpcoes = !!v?.opcoes?.length || acoes.hasAttribute('data-requer-opcoes');
+      if (comOpcoes && !gruposColar(v).every(g => Array.isArray(g?.itens))) {
+        indisponivel([acoes]); return;
+      }
+      if (!v) return;
       const estoque = document.querySelector(`.estoque[data-v="${CSS.escape(id)}"]`);
       const estava = !!estoque && !estoque.hasAttribute('data-esgotado');
       const preco = document.querySelector(`.preco[data-v="${CSS.escape(id)}"]`);
       const disp = Math.max(0, Number(v.disponivel) || 0);
-      if (preco && v.preco) desenharPreco(preco, v, info, disp);
+      if (preco && v.preco) desenharPreco(preco, v, info, comOpcoes ? 0 : disp);
       [...acoes.children].forEach(c => { c.hidden = true; });
+      if (comOpcoes) {
+        if (estoque) estoque.textContent = '';
+        acoes.append(blocoOpcoesColar(sku, id, v, titulo.trim(), info.envio !== false));
+        return;
+      }
       acoes.append(blocoCompra(sku, id, v, titulo.trim(), estava, estoque, info.envio !== false, info.estoque_baixo || ESTOQUE_BAIXO));
     });
   }
@@ -144,7 +169,7 @@
              el('b', {}, brl(v.preco)), ` no cartão em ${parc}`)]
         : [el('span', {class: 'lj-preco-valor'}, brl(v.preco)), el('span', {class: 'lj-preco-cond'}, `no Pix ou no cartão em ${parc}`)]),
       ...(emCampanha && baixo ? [contador] : []));
-    if (emCampanha) {
+    if (emCampanha && baixo) {
       const marca = setInterval(() => {
         if (!document.contains(preco)) return clearInterval(marca);
         if (restante() <= 0) { clearInterval(marca); desenharPreco(preco, v, {...info, campanha: null}, disp); return; }   // acabou: some sozinho
@@ -152,6 +177,82 @@
       }, 1000);
       contador.textContent = faltam();
     }
+  }
+
+  function blocoOpcoesColar(sku, id, v, titulo, envio) {
+    const [letras, correntes] = gruposColar(v);
+    const opcoes = {};
+    const galeria = document.querySelector(`.galeria[data-v="${CSS.escape(id)}"]`);
+    const foto = galeria?.querySelector('.trilho img');
+    if (foto) {
+      galeria.append(el('p', {class: 'lj-foto-colar'}, 'Foto geral do colar'));
+    } else if (galeria) {
+      const trilho = galeria.querySelector('.trilho');
+      trilho?.replaceChildren(el('p', {class: 'lj-foto-colar lj-foto-vazia'}, 'Foto indisponível'));
+      const contador = galeria.querySelector('.contador');
+      if (contador) contador.hidden = true;
+    }
+    const status = el('p', {class: 'lj-status', role: 'status'});
+    const ajuda = el('p', {class: 'lj-opcao-ajuda', role: 'status'}, 'Escolha a letra e a corrente');
+    const selo = el('p', {class: 'lj-selos', hidden: true}, el('span', {class: 'lj-ultimas'}, 'Últimas unidades'));
+    const add = el('button', {type: 'button', class: 'comprar', disabled: true}, 'Adicionar ao carrinho');
+    const linha = () => ({peca: sku, variacao: id, quantidade: 1, titulo, cor: v.cor || '', preco: v.preco,
+      opcoes: {...opcoes}, foto: foto?.src || '', pagina: location.href.split('#')[0] + '#' + id});
+    const frete = envio ? blocoFrete(() => [linha()]) : null;
+    if (frete) frete.hidden = true;
+    const disponivel = () => opcoesDisponiveis(v, opcoes);
+    const itemSelecionado = (g) => g.itens.find(i => i.valor === opcoes[g.chave]);
+    function atualizar() {
+      const pronta = disponivel();
+      const noCarrinho = pronta && carrinho().find(i => chaveItem(i) === chaveItem(linha()));
+      add.disabled = !pronta || noCarrinho?.quantidade >= MAX_ITEM;
+      ajuda.textContent = pronta ? (add.disabled ? 'Limite por combinação atingido no carrinho.' : '')
+        : (opcoes.letra ? 'Escolha a corrente' : 'Escolha a letra e a corrente');
+      selo.hidden = !(pronta && (itemSelecionado(letras).ultimas || itemSelecionado(correntes).ultimas));
+      if (frete) frete.hidden = !pronta;
+    }
+    function grupo(g, itens, horizontal) {
+      return el('fieldset', {class: 'lj-escolha'},
+        el('legend', {}, g.nome),
+        el('div', {class: horizontal ? 'lj-grade-letras' : 'lj-grade-correntes'},
+          itens.map(({valor, disponivel: temSaldo}) => {
+            const texto = horizontal ? valor : `${valor} (vai até ${valor === '40 cm' ? '45 cm' : '50 cm'})`;
+            const input = el('input', {type: 'radio', name: `lj-${id}-${g.chave}`, value: valor, disabled: !temSaldo,
+              'aria-label': horizontal ? `Letra ${valor}${temSaldo ? '' : ', esgotada'}`
+                : texto + (temSaldo ? '' : ', esgotada')});
+            input.addEventListener('change', () => {
+              opcoes[g.chave] = valor;
+              status.replaceChildren();
+              if (frete) frete.open = false;
+              atualizar();
+            });
+            return el('label', {class: 'lj-opcao'}, input,
+              el('span', {}, texto, !horizontal && !temSaldo ? el('small', {}, 'Esgotada') : null));
+          })));
+    }
+    add.addEventListener('click', () => {
+      if (!disponivel()) return;
+      const c = carrinho(), nova = linha();
+      const existente = c.find(i => chaveItem(i) === chaveItem(nova));
+      if (existente?.quantidade >= MAX_ITEM) return;
+      if (existente) existente.quantidade++;
+      else c.push(nova);
+      salvarCarrinho(c);
+      status.replaceChildren(el('span', {class: 'lj-ok'}, 'Adicionado ao carrinho · ',
+        el('a', {href: new URL('carrinho/', BASE).href}, `Ver carrinho (${totalPecas(c)})`)));
+      atualizar();
+    });
+    const alfabeto = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(valor =>
+      letras.itens.find(i => i.valor === valor) || {valor, disponivel: false});
+    const tamanhos = ['40 cm', '45 cm'].map(valor =>
+      correntes.itens.find(i => i.valor === valor) || {valor, disponivel: false});
+    const temLetraEsgotada = alfabeto.some(i => !i.disponivel);
+    const contato = CFG.atendimento || 'https://www.instagram.com/tatisemijoiasrp/';
+    return el('div', {class: 'lj-compra lj-colar'}, grupo(letras, alfabeto, true),
+      temLetraEsgotada ? el('p', {class: 'lj-opcao-ajuda'}, 'Letras riscadas estão esgotadas. ',
+        el('a', {class: 'lj-link', href: contato, target: '_blank', rel: 'noopener'}, 'Avise-me quando chegar'),
+        ' · peça o aviso no nosso atendimento.') : null,
+      grupo(correntes, tamanhos, false), selo, ajuda, add, status, frete);
   }
 
   function blocoCompra(sku, id, v, titulo, estava, estoque, envio = true, limiteBaixo = ESTOQUE_BAIXO) {
@@ -224,7 +325,8 @@
         nota.textContent = `Prazo já inclui ${dias(r.preparacao_dias)} de preparação. Valor conferido de novo no carrinho.`;
         nota.hidden = false;
       } catch (e) {
-        if (e.rede || e.status === 409) {
+        if (e.esgotado) msg.textContent = e.erro;
+        else if (e.rede || e.status === 409) {
           msg.replaceChildren(CFG.retirada_ativa ? 'Entrega indisponível. Você pode escolher a retirada grátis. '
             : 'Não conseguimos calcular o frete agora. Tente de novo ou siga para o carrinho. ',
             el('button', {type: 'button', class: 'lj-link', onclick: () => calcular()}, 'Tentar de novo'));
@@ -280,11 +382,14 @@
     CFG.envio = r.envio !== false;
     if (CFG.retirada && !CFG.envio) E.servico = 'RETIRADA';
     let mudou = false;
+    E.esgotados.clear();
     for (const i of c) {
       const v = ((r.pecas[i.peca] || {}).variacoes || {})[i.variacao];
-      const disp = v ? Math.max(0, Number(v.disponivel) || 0) : 0;
+      const comOpcoes = !!v?.opcoes?.length || !!i.opcoes?.letra || !!i.opcoes?.corrente;
+      const disp = comOpcoes ? (opcoesDisponiveis(v, i.opcoes) ? MAX_ITEM : 0)
+        : Math.max(0, Number(v?.disponivel) || 0);
       if (v && v.preco && v.preco !== i.preco) { i.preco = v.preco; mudou = true; }
-      if (disp <= 0) E.esgotados.add(i.variacao);
+      if (disp <= 0) E.esgotados.add(chaveItem(i));
       else if (i.quantidade > Math.min(disp, MAX_ITEM)) { i.quantidade = Math.min(disp, MAX_ITEM); mudou = true; E.aviso = 'Ajustamos a quantidade ao que temos em estoque.'; }
       i.limite = Math.min(disp, MAX_ITEM);
     }
@@ -292,7 +397,15 @@
     if (mudou && !E.aviso) E.aviso = 'Um preço foi atualizado. Confira o total.';
   }
 
-  const disponiveis = () => carrinho().filter(i => !E.esgotados.has(i.variacao));
+  const disponiveis = () => carrinho().filter(i => !E.esgotados.has(chaveItem(i)));
+  async function voltarPorEstoque(e) {
+    await conferirDisponibilidade();
+    const linha = carrinho().find(i => i.variacao === e.variacao && (!e.peca || i.peca === e.peca)
+      && (!e.opcoes || chaveItem(i) === chaveItem({...i, opcoes: e.opcoes})));
+    if (linha) E.esgotados.add(chaveItem(linha));
+    E.passo = 1;
+    E.erro = e.erro;
+  }
   const subtotal = () => disponiveis().reduce((s, i) => s + i.preco * i.quantidade, 0);
   const retirada = () => CFG.retirada && E.servico === 'RETIRADA';
   const combinar = () => retirada() && CFG.retirada.modo !== 'local';
@@ -312,7 +425,8 @@
       if (anterior && nova && anterior.preco !== nova.preco) E.aviso = `O frete foi atualizado para ${brl(nova.preco)}.`;
     } catch (e) {
       E.cotacao = null;
-      if (!silencioso) E.erros.cep = CFG.retirada && (e.rede || e.status === 409)
+      if (e.esgotado) await voltarPorEstoque(e);
+      else if (!silencioso) E.erros.cep = CFG.retirada && (e.rede || e.status === 409)
         ? 'Entrega indisponível para este CEP. Você pode escolher a retirada grátis.' : e.erro;
     }
     salvarRascunho();
@@ -327,7 +441,7 @@
 
   function resumo(acao, extra) {
     const op = opcaoFrete();
-    const n = totalPecas(carrinho().filter(i => !E.esgotados.has(i.variacao)));
+    const n = totalPecas(disponiveis());
     return el('aside', {class: 'lj-resumo' + (E.passo === 3 ? '' : ' lj-resumo--etapa'), id: 'lj-resumo', 'aria-label': 'Resumo do pedido'},
       el('p', {class: 'eyebrow'}, 'Resumo'),
       el('dl', {}, el('dt', {}, `Peças (${n})`), el('dd', {}, brl(subtotal())),
@@ -376,6 +490,7 @@
         el('a', {class: 'comprar', href: new URL('../', BASE).href}, 'Ver catálogo')));
       return;
     }
+    if (E.esgotados.size) E.passo = 1;
     passos(main);
     const [conteudo, rotulo, fazer, bloqueado, extra] = E.passo === 1 ? etapaCarrinho(c) : E.passo === 2 ? etapaEntrega() : etapaRevisao();
     const pagar3 = E.passo === 3 ? {class: 'comprar lj-pagar', 'aria-disabled': String(!E.aceite)} : {class: 'comprar'};
@@ -388,21 +503,22 @@
   function irPara(n) { E.passo = n; E.erro = ''; salvarRascunho(); render(); scrollTo({top: 0}); }
 
   function desfazer() {
-    return el('p', {class: 'lj-status'}, 'Item removido · ', el('button', {type: 'button', class: 'lj-link', onclick: () => {
-      const c = carrinho(); c.splice(Math.min(E.removido.pos, c.length), 0, E.removido.item); E.removido = null; salvarCarrinho(c); render();
+    return el('p', {class: 'lj-status'}, 'Item removido · ', el('button', {type: 'button', class: 'lj-link', onclick: async () => {
+      const c = carrinho(); c.splice(Math.min(E.removido.pos, c.length), 0, E.removido.item); E.removido = null;
+      salvarCarrinho(c); await conferirDisponibilidade(); render();
     }}, 'Desfazer'));
   }
 
   function etapaCarrinho(c) {
     const lista = el('ul', {class: 'lj-itens'}, c.map((i, pos) => {
-      const esgotado = E.esgotados.has(i.variacao);
+      const esgotado = E.esgotados.has(chaveItem(i));
       const lim = Math.max(1, i.limite || MAX_ITEM);
       const mudar = d => { const cc = carrinho(); cc[pos].quantidade = Math.max(1, Math.min(lim, cc[pos].quantidade + d)); salvarCarrinho(cc); render(); };
       return el('li', {class: 'lj-item' + (esgotado ? ' lj-item--esgotado' : '')},
-        el('a', {href: i.pagina, tabindex: '-1'}, el('img', {src: i.foto, alt: '', width: '88', height: '110', loading: 'lazy'})),
+        el('a', {href: i.pagina, tabindex: '-1'}, i.foto ? el('img', {src: i.foto, alt: '', width: '88', height: '110', loading: 'lazy'}) : null),
         el('div', {},
           el('h3', {}, el('a', {href: i.pagina}, i.titulo)),
-          el('p', {}, i.cor),
+          el('p', {}, descricaoItem(i)),
           esgotado ? el('p', {class: 'lj-msg'}, 'Esgotou enquanto você escolhia') : null,
           el('div', {class: 'lj-acoes-item'},
             esgotado ? el('span') : el('div', {class: 'lj-qtd', role: 'group', 'aria-label': 'Quantidade de ' + i.titulo},
@@ -415,10 +531,10 @@
                     el('span', {class: 'lj-preco-linha'}, el('b', {}, brl(i.preco * i.quantidade - descontoUnitario(i.preco, CFG.desconto_pix) * i.quantidade)), ' no Pix')]
                  : [brl(i.preco * i.quantidade)])),
             el('button', {type: 'button', class: 'lj-link', onclick: () => {
-              const cc = carrinho(); E.removido = {item: cc.splice(pos, 1)[0], pos}; E.esgotados.delete(i.variacao); salvarCarrinho(cc); render();
+              const cc = carrinho(); E.removido = {item: cc.splice(pos, 1)[0], pos}; E.esgotados.delete(chaveItem(i)); salvarCarrinho(cc); render();
             }}, 'Remover'))));
     }));
-    const bloqueado = c.every(i => E.esgotados.has(i.variacao)) || c.some(i => E.esgotados.has(i.variacao));
+    const bloqueado = c.some(i => E.esgotados.has(chaveItem(i)));
     return [el('div', {}, el('h1', {class: 'lj-titulo'}, 'Carrinho'), E.removido ? desfazer() : null, lista,
                bloqueado ? el('p', {class: 'ajuda'}, 'Remova as peças esgotadas para continuar.') : null),
             'Continuar para entrega', () => irPara(2), bloqueado];
@@ -574,7 +690,7 @@
     const corpo = el('div', {},
       el('h1', {class: 'lj-titulo'}, 'Revisão'),
       el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, 'Itens'),
-        ...c.map(i => el('p', {}, `${i.quantidade}× ${i.titulo} · ${i.cor} · ${brl(i.preco * i.quantidade)}`))),
+        ...c.map(i => el('p', {}, `${i.quantidade}× ${i.titulo} · ${descricaoItem(i)} · ${brl(i.preco * i.quantidade)}`))),
         el('button', {type: 'button', class: 'lj-link', onclick: () => irPara(1)}, 'Alterar')),
       el('div', {class: 'lj-bloco'}, el('div', {}, el('h3', {}, retirada() ? (combinar() ? retiradaTitulo(CFG.retirada.cidade) : 'Retirada grátis') : 'Entrega'),
         ...(retirada() ? (combinar() ? [el('p', {}, retiradaFrase), el('p', {}, `WhatsApp ${mascaraTel(E.cli.telefone)}`)]
@@ -625,7 +741,7 @@
       E.enviando = false;
       if (!e.rede) apagar(K_IDEM, sessionStorage);       // falha definitiva: a próxima tentativa é outro pedido
       if (e.pausada) { pausada(document.getElementById('lj-app')); return; }
-      if (e.esgotado) { await conferirDisponibilidade(); E.esgotados.add(e.variacao); E.passo = 1; E.erro = 'Uma peça esgotou antes do pagamento. Revise o carrinho.'; }
+      if (e.esgotado) await voltarPorEstoque(e);
       else if (e.mudou) { await conferirDisponibilidade(); if (!retirada()) await cotar(so(E.end.cep), true); E.erro = 'O total mudou. Confira antes de pagar.'; }
       else if (e.campo && !['aceite', 'forma'].includes(e.campo)) { E.erros = {[e.campo]: e.erro}; E.passo = 2; E.erro = e.erro; }
       else if (e.codigo) { E.erro = 'Este pedido já foi criado. Abra o link do pedido no seu e-mail ou neste navegador.'; }
@@ -681,7 +797,7 @@
       const voltarCarrinho = () => {
         const itens = carrinho();
         for (const item of p.itens) {
-          const existente = itens.find(i => i.variacao === item.variacao && i.peca === item.peca);
+          const existente = itens.find(i => chaveItem(i) === chaveItem(item));
           if (!existente) itens.push({...item, pagina: new URL(`../p/${item.peca}/`, BASE).href});
         }
         salvarCarrinho(itens);
@@ -758,7 +874,7 @@
         el('p', {class: 'eyebrow'}, `Pedido #${p.codigo}`), el('h1', {}, titulo), frase ? el('p', {class: 'lj-frase'}, frase) : null,
         rastreio, acao, linha,
         el('div', {class: 'lj-resumo'}, el('p', {class: 'eyebrow'}, 'Resumo'),
-          el('dl', {}, ...p.itens.flatMap(i => [el('dt', {}, `${i.quantidade}× ${i.titulo} · ${i.cor}`), el('dd', {}, brl(i.preco * i.quantidade))]),
+          el('dl', {}, ...p.itens.flatMap(i => [el('dt', {}, `${i.quantidade}× ${i.titulo} · ${descricaoItem(i)}`), el('dd', {}, brl(i.preco * i.quantidade))]),
             ...(p.desconto ? [el('dt', {}, 'Desconto no Pix'), el('dd', {}, '−' + brl(p.desconto))] : []),
             el('dt', {}, recolher ? 'Retirada' : `Frete ${p.servico_rotulo || p.servico}`), el('dd', {}, recolher ? 'Grátis' : brl(p.frete)),
             el('dt', {class: 'lj-total'}, 'Total'), el('dd', {class: 'lj-total'}, brl(p.total))),

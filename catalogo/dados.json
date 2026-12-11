@@ -1,5 +1,5 @@
 {
- "assinatura": "dbbed794434f58bf",
+ "assinatura": "d7ebfc7793c273be",
  "pecas": [
   {
    "sku": "BRI-000013",
@@ -116,6 +116,25 @@
    "foto2": "fotos/COL-000029-5264daadad.webp"
   },
   {
+   "sku": "COL-000060",
+   "nome": "Colar Inicial Prateado",
+   "tipo": "Colar",
+   "preco": "R$ 65,00",
+   "foto": "fotos/COL-000060-75a6127071.webp",
+   "pagina": "p/COL-000060/",
+   "cores": [
+    {
+     "nome": "Prateado",
+     "swatch": "prateado",
+     "id": "COL-000060",
+     "foto": "fotos/COL-000060-75a6127071.webp",
+     "preco": "R$ 65,00",
+     "esgotada": false
+    }
+   ],
+   "foto2": "fotos/COL-000060-4c9481c398.webp"
+  },
+  {
    "sku": "PUL-000001",
    "nome": "Pulseira Olho Grego",
    "tipo": "Pulseira",
@@ -135,5 +154,5 @@
    "foto2": "fotos/PUL-000001-b94bd67143.webp"
   }
  ],
- "atualizado_em": "2026-12-11T15:22-03:00"
+ "atualizado_em": "2026-12-11T16:41-03:00"
 }
